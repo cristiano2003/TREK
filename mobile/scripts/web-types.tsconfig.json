@@ -1,0 +1,26 @@
+{
+  "extends": "../../client/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "../..",
+    "outDir": "../src/web/types",
+    "noEmitOnError": false
+  },
+  "include": [],
+  "files": [
+    "../../client/src/store/assistantMessages.ts",
+    "../../client/src/api/uiMessageStream.ts",
+    "../../client/src/components/Assistant/assistantParts.ts",
+    "../../client/src/components/Assistant/assistantModel.ts",
+    "../../client/src/components/Assistant/assistantFollowUpRules.ts",
+    "../../client/src/components/Assistant/dayAfterModel.ts",
+    "../../client/src/components/Assistant/assistantPlanFieldsModel.ts",
+    "../../client/src/components/Assistant/cards/cardLooks.ts",
+    "../../client/src/utils/dayLabel.ts",
+    "../../client/src/utils/localDate.ts",
+    "../../client/src/i18n/resolveTemplate.ts",
+    "../../client/src/types.ts"
+  ]
+}

@@ -1,7 +1,8 @@
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
 
+import { NativeApp } from './src/NativeApp';
+import { CalibrateNative, CalibrateWeb } from './src/parity/Calibrate';
 import { ReferenceWeb } from './src/parity/ReferenceWeb';
 import { WebInspect } from './src/parity/WebInspect';
 
@@ -35,9 +36,17 @@ export default function App() {
       </>
     );
   }
+  if (str('mode') === 'calnative') return <CalibrateNative key={url} />;
+  if (str('mode') === 'calweb') return <CalibrateWeb key={url} fontOrigin={str('sink') || 'http://127.0.0.1:3299'} />;
+  const trip = Number(str('trip'));
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TREK</Text>
-    </View>
+    <NativeApp
+      key={url ?? 'home'}
+      launch={
+        str('mode') === 'native'
+          ? { email: str('email'), password: str('password'), tripId: Number.isFinite(trip) && trip > 0 ? trip : null }
+          : null
+      }
+    />
   );
 }

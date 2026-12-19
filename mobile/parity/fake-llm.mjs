@@ -4,10 +4,15 @@ import fs from 'node:fs';
 
 const port = Number(process.env.FAKE_LLM_PORT ?? 3199);
 const logFile = process.env.FAKE_LLM_LOG;
+/** With a pause (ms), text goes out a word at a time, as a real model streams it; without, in one chunk. */
+const wordPause = Number(process.env.FAKE_LLM_WORD_MS ?? 0);
 
-function sse(res, chunks) {
+async function sse(res, chunks) {
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
-  for (const c of chunks) res.write(`data: ${JSON.stringify(c)}\n\n`);
+  for (const c of chunks) {
+    res.write(`data: ${JSON.stringify(c)}\n\n`);
+    if (wordPause && c.choices?.[0]?.delta?.content) await new Promise((r) => setTimeout(r, wordPause));
+  }
   res.end('data: [DONE]\n\n');
 }
 
@@ -32,9 +37,17 @@ function tripCard(body) {
   return { days, cats };
 }
 
+/** Long paragraphs with links, for a message that asks for one: the reply a real model writes after a web search. */
+const LONG_ANSWER = [
+  'Done — the full loop is planned on the trip\'s three days, with start and end times on every stop and driving as the day\'s travel mode so the day routes draw as one ride.',
+  'Day 1: the city → the pass → the weaving village → lunch and fuel → the old quarter, night in town. Day 2: the flag tower → the old mansion → the high pass → the river boat → the valley, night 2. Day 3: the valley → the forest village (lunch and a swim) → back to the city by evening. The route and stop order come from the loop guides ([daumoc.com](https://daumoc.com), [thehagiangloop.com](https://thehagiangloop.com)).',
+  'I noted again that you want the full loop, 3 days and 2 nights.',
+].join('\n\n');
+
 function reply(body) {
   const last = body.messages.at(-1);
   if (!body.stream) return { text: 'Kyoto first days', toolCalls: [] };
+  if (last?.role === 'user' && /\blong\b/i.test(JSON.stringify(last.content))) return { text: LONG_ANSWER, toolCalls: [] };
   if (last?.role === 'tool') {
     return {
       text: 'Your first three days are set. **Day 1** starts early at Fushimi Inari before the crowds, **Day 2** pairs Arashiyama with Kinkaku-ji, and **Day 3** opens with Kiyomizu-dera.',
@@ -71,13 +84,14 @@ http
           return res.end(JSON.stringify({ ...base, object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }));
         }
         const chunks = [delta({ role: 'assistant', content: '' })];
-        if (text) chunks.push(delta({ content: text }));
+        if (text && wordPause) for (const word of text.match(/\S+\s*/g) ?? []) chunks.push(delta({ content: word }));
+        else if (text) chunks.push(delta({ content: text }));
         toolCalls.forEach((call, index) =>
           chunks.push(delta({ tool_calls: [{ index, id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } }] }))
         );
         chunks.push(delta({}, toolCalls.length ? 'tool_calls' : 'stop'));
         chunks.push({ ...base, choices: [], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } });
-        return sse(res, chunks);
+        return void sse(res, chunks);
       }
       res.writeHead(404).end();
     });

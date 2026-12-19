@@ -37,6 +37,8 @@ classes. The behaviour follows the source; only the rendering differs.
 | `src/assistant/PrivacyBanner.tsx` | `components/Assistant/AssistantPrivacyBanner.tsx` (the trip wording; the Studio's book wording is not ported) |
 | `src/assistant/Message.tsx` | `components/Assistant/AssistantMessage.tsx`, `AssistantToolSteps.tsx`, `AssistantLiveStep.tsx`, `AssistantFollowUps.tsx` |
 | `src/assistant/Markdown.tsx` | `components/Assistant/AssistantMarkdown.tsx` (a subset: paragraphs, headings, nested and numbered lists, code, quotes, bold, italic, links). Links keep the web's sanitizer policy: only http(s), irc(s), mailto and xmpp stay links; a link into TREK reads as text, as this app has no screen for it |
+| `src/assistant/Sources.tsx` | `components/Assistant/AssistantSources.tsx` (no tooltip: a touch has no hover) |
+| `src/assistant/Remembered.tsx` | `components/Assistant/AssistantRemembered.tsx`. Editing the trip's notes (`AssistantMemoryDialog.tsx`) is not ported: its pencil is drawn but not offered |
 | `src/assistant/ChangeCard.tsx` | `components/Assistant/AssistantChangeCard.tsx`, `AssistantWeekOverview.tsx`, `AssistantFitCheck.tsx`, `cards/parts/CardHeader.tsx` |
 | `src/assistant/ChangeRows.tsx` | `components/Assistant/AssistantChangeFields.tsx`, `AssistantPlanFields.tsx`, `cards/parts/KindTile.tsx`, `components/Planner/planParts.tsx` (`SoftPill`) |
 | `src/assistant/PlanEditSheet.tsx` | the plan field editor of `AssistantPlanFields.tsx`, as a sheet |
@@ -68,5 +70,8 @@ Nothing in the components is a hex literal.
   (`src/parity/Calibrate.tsx`).
 - `src/ui/primitives.tsx` (`T`): text boxes exactly lines x line height tall,
   as CSS lays them out (React Native rounds them up to the next device pixel).
+  The held size is measured again whenever the words change: a held box lays
+  its text out inside itself, so a streamed answer would otherwise keep its
+  first line.
 - `src/polyfills.ts`: `Intl.PluralRules` for Hermes, from make-plural's CLDR cardinal rules for every language (`test/plurals.test.ts` holds it to ICU's answers for each language TREK has).
 - `src/ui/primitives.tsx` (`IconGlyph`): the web's icon for a control whose feature is not ported (the map pins, the attachment clip, share): drawn as the web draws it, but not pressable and hidden from VoiceOver.

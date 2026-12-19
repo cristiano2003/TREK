@@ -16,7 +16,7 @@ From the repo root:
    `(cd server && TREK_DB_FILE=/tmp/trek-parity.db PORT=3101 ADMIN_EMAIL=parity@trek.local ADMIN_PASSWORD=<pw> npm run dev)` and
    `(cd client && TREK_DEV_PORT=5273 TREK_DEV_API=http://localhost:3101 npm run dev)`.
    The local `verify-trek` skill does the same if you have it.
-3. Start the scripted model: `node mobile/parity/fake-llm.mjs` (port 3199).
+3. Start the scripted model: `node mobile/parity/fake-llm.mjs` (port 3199). It sends each reply in one chunk, so the captures always see the same frames. With `FAKE_LLM_WORD_MS=40` it sends text a word at a time, as a real model streams it, and a message with the word "long" gets three long paragraphs with links back. Use that to check how an answer grows while it is being written: a box sized once and held would keep its first line.
 4. Seed: `node mobile/parity/seed.mjs --email parity@trek.local --password <pw>`. It finishes the forced password change, points the instance's AI at the scripted model, and prints one trip id per state (`welcome`, `pending`, `applied`). Without `--email` it reads the admin from the newest `verify-trek` run.
 5. Boot the "iPhone 17 Pro Max" simulator, then build the Release app with the parity modes switched on. `EXPO_PUBLIC_PARITY=1` turns on the `trekmobile://capture` deep links. A build without it ignores them.
    `cd mobile && EXPO_PUBLIC_PARITY=1 LANG=en_US.UTF-8 DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer npx expo run:ios --configuration Release --device "iPhone 17 Pro Max" --no-bundler`
@@ -37,6 +37,10 @@ Captures run under Reduce Motion (the web's typewriter placeholder and shimmers 
 
 - `welcome-light.png` was recaptured once from the same, unchanged web UI (trip 5): the first capture had the simulator's Dynamic Island drawn into it (the shot came right after the app was relaunched). The old file is kept as `welcome-light.island-artifact.png`; outside the island the two differ by 12 px. `capture.mjs` now also refuses a blank frame as settled and needs three identical frames in a row.
 - `showall-{light,dark}.png` (pending card after tapping "Show all 6 changes") were recaptured with a neutral tap: the first capture kept WebKit's sticky hover tint on the row under the tap. The old files are kept as `showall-*.hover-artifact.png`.
+
+## Time-bound states
+
+`applied` shows an undo button on each row and on the card for 15 minutes after the changes were applied, on both sides. A baseline taken inside that window and a candidate taken after it differ by those buttons alone. After the window, capture the web side again (`--mode web`) and diff against that capture; do not replace the baseline.
 
 ## Interaction states
 

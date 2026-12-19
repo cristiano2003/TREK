@@ -1,9 +1,43 @@
 import type { LucideIcon } from 'lucide-react-native';
 
-import { useState } from 'react';
+import { Children, createContext, isValidElement, type ReactNode, useContext, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme/theme';
+import { fallbackRuns } from './fallback';
+
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return '';
+}
+
+/** The family a nested text draws in when it names none: its parent's. */
+const FamilyContext = createContext<string | null>(null);
+
+/** Each string child cut into the runs the web's font stack draws it in (see fallback.ts). */
+function withFallback(children: ReactNode, family: string | null, weight: TextStyle['fontWeight']): ReactNode {
+  if (!family) return children;
+  return Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+    const runs = fallbackRuns(child, family);
+    if (!runs) return child;
+    return runs.map((run, i) =>
+      run.family === family ? (
+        run.text
+      ) : (
+        <Text key={i} style={run.family ? { fontFamily: run.family } : { fontFamily: 'System', fontWeight: weight }}>
+          {run.text}
+        </Text>
+      )
+    );
+  });
+}
+
+/** `Poppins-600` → '600': the weight the system face takes where the bundled one has no glyph. */
+const weightOf = (family: string | null): TextStyle['fontWeight'] =>
+  (family?.split('-')[1] as TextStyle['fontWeight'] | undefined) ?? '400';
 
 /**
  * Text as the web sets it: no system text scaling (the web keeps its own
@@ -35,12 +69,25 @@ export function T({
     num(flat.paddingTop ?? flat.paddingVertical ?? flat.padding) + num(flat.paddingBottom ?? flat.paddingVertical ?? flat.padding);
   const [lines, setLines] = useState(numberOfLines === 1 ? 1 : 0);
   const [width, setWidth] = useState<number | null>(null);
+  // The box is held to what the last layout measured, and a held box lays its
+  // text out inside itself: new words (a streamed answer, a longer label) would
+  // keep the old size for good. New words let the text measure itself again.
+  const words = textOf(rest.children);
+  const [measured, setMeasured] = useState(words);
+  if (measured !== words) {
+    setMeasured(words);
+    setLines(numberOfLines === 1 ? 1 : 0);
+    setWidth(null);
+  }
   const exact = lineHeight && lines > 0 ? { height: lines * lineHeight + pad } : null;
-  return (
+  const inherited = useContext(FamilyContext);
+  const family = typeof flat.fontFamily === 'string' ? flat.fontFamily : inherited;
+  const text = (
     <Text
       allowFontScaling={false}
       numberOfLines={numberOfLines}
       {...rest}
+      children={withFallback(rest.children, family, weightOf(family))}
       onTextLayout={(e) => {
         const count = numberOfLines ? Math.min(numberOfLines, e.nativeEvent.lines.length) : e.nativeEvent.lines.length;
         if (count !== lines) setLines(count);
@@ -53,6 +100,7 @@ export function T({
       style={[style, exact, fit && width !== null ? { width } : null]}
     />
   );
+  return family === inherited ? text : <FamilyContext.Provider value={family}>{text}</FamilyContext.Provider>;
 }
 
 export function IconButton({

@@ -23,6 +23,7 @@ client is not strict-clean. Contracts and strings come from `@trek/shared`.
 | `utils/dayLabel.ts`, `utils/localDate.ts` | the day chip and the suggestion context |
 | `components/Planner/today.ts` | `findFocusDayId`: the day a trip opens on, as `useMTripDayResume.ts` picks it |
 | `components/Assistant/providerCatalog.ts` | `providerLabel`: the provider the privacy note and the error line name |
+| `components/Assistant/sourceHost.ts` | `sourceHost`: the host a source chip names (the phone runs it on the URL Expo installs, which parses as Safari's does) |
 | `i18n/resolveTemplate.ts` | resolving a key in `@trek/shared/i18n/en` |
 | `mobile/screens/trip/plan/planTimelineModel.ts` | the day plan's rows, connectors, hotel legs and chips, the up-next pick |
 | `components/Map/dayRouteLegs.ts` | the day's routed legs (`dayRouteRuns`, `routeDayRuns`), through the web's whole routing chain (`RouteCalculator`, Valhalla relay, OSRM) |

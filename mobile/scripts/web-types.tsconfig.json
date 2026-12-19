@@ -19,6 +19,7 @@
     "../../client/src/components/Assistant/assistantPlanFieldsModel.ts",
     "../../client/src/components/Assistant/cards/cardLooks.ts",
     "../../client/src/components/Assistant/providerCatalog.ts",
+    "../../client/src/components/Assistant/sourceHost.ts",
     "../../client/src/components/Planner/today.ts",
     "../../client/src/utils/dayLabel.ts",
     "../../client/src/utils/localDate.ts",

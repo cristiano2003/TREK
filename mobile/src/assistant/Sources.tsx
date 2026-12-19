@@ -1,4 +1,5 @@
 import type { AssistantSources } from '@trek/shared';
+import { sourceHost } from '@trek/web/components/Assistant/sourceHost';
 import { ChevronDown, Globe } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -10,12 +11,6 @@ import { T } from '../ui/primitives';
 
 const INITIAL_COUNT = 3;
 
-/** A page's host without "www.", as the chip names it; the whole address where it does not read as one. */
-function hostOf(url: string): string {
-  const m = url.match(/^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?([^/?#:]+)/i);
-  return m?.[1] ? m[1].replace(/^www\./, '') : url;
-}
-
 /** The pages an answer drew on from the provider's web search (the web's AssistantSources). */
 export function Sources({ sources }: { sources: AssistantSources['sources'] }) {
   const theme = useTheme();
@@ -26,7 +21,8 @@ export function Sources({ sources }: { sources: AssistantSources['sources'] }) {
       <T style={[TYPE.faint(700), styles.title, { color: theme.content.faint }]}>{t('assistant.sources.title')}</T>
       <View style={styles.list}>
         {visible.map(({ url, title }) => {
-          const host = hostOf(url);
+          // Expo's URL on Hermes parses as Safari's does (lower case, IDNA, IPv6 brackets).
+          const host = sourceHost(url);
           const label = title && title !== url ? title : host;
           return (
             <Pressable

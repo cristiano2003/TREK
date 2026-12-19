@@ -9,7 +9,7 @@ import { trekApi } from '../api/trek';
 import { t, useLocale } from '../i18n';
 import { useSettings } from '../settings';
 import { useTripStore } from '../trip/tripStore';
-import { type DayPlan, dayPlanOf } from './dayPlanModel';
+import { type DayPlan, dayPlanOf, plannerTripOf } from './dayPlanModel';
 
 /** The road profile the web's planner routes in until a day or a leg says otherwise (usePlannerMapView). */
 const ROUTE_PROFILE = 'driving';
@@ -38,8 +38,12 @@ export function useDayPlan(dayId: number | null): DayPlanView {
       reservations: s.reservations,
       accommodations: s.accommodations,
       places: s.places,
+      enabledAddons: s.enabledAddons,
+      roadtripPreferences: s.roadtripPreferences,
+      roadtripVias: s.roadtripVias,
     }))
   );
+  const planner = useMemo(() => plannerTripOf(trip), [trip]);
   const settings = useSettings((s) => s.settings);
   const language = useLocale((s) => s.language);
   const optimizeFromAccommodation = settings.optimize_from_accommodation !== false;
@@ -54,21 +58,22 @@ export function useDayPlan(dayId: number | null): DayPlanView {
   useEffect(() => {
     if (dayId == null) return;
     const controller = new AbortController();
+    // As useRouteCalculation routes it: the stored trip, the service stops as the traveller keeps them.
     const runs = dayRouteRuns(dayId, {
       days: trip.days,
       assignments: trip.assignments,
       reservations: trip.reservations,
       accommodations: trip.accommodations,
       optimizeFromAccommodation,
-      toursEnabled: false,
+      toursEnabled: planner.toursEnabled,
       places: trip.places,
       includeLocatedBookings: true,
-      mirrorServiceStops: true,
+      mirrorServiceStops: !planner.hideServiceStops,
     });
     const day = trip.days.find((d) => d.id === dayId);
     routeDayRuns(dayId, runs, {
       assignments: trip.assignments,
-      viasByDay: {},
+      viasByDay: trip.roadtripVias,
       defaultMode: day?.default_transport_mode || ROUTE_PROFILE,
       tripId: trip.tripId,
       distanceUnit: settings.distance_unit,
@@ -79,20 +84,20 @@ export function useDayPlan(dayId: number | null): DayPlanView {
       () => controller.signal.aborted || setRouted({ dayId, legs: [] })
     );
     return () => controller.abort();
-  }, [dayId, trip, optimizeFromAccommodation, settings.distance_unit]);
+  }, [dayId, trip, planner, optimizeFromAccommodation, settings.distance_unit]);
   const legs = routed?.dayId === dayId ? routed.legs : NO_LEGS;
 
   const plan = useMemo(
     () =>
       dayId == null
         ? null
-        : dayPlanOf(trip, dayId, legs, now, {
+        : dayPlanOf(planner, dayId, legs, now, {
             optimizeFromAccommodation,
             // MDaySheet's label, which the pill shares.
             dayLabel: (day, index) => day.title || t('planner.dayN', { n: day.day_number || index + 1 }),
           }),
     // `language` redraws the label in a new language.
-    [trip, dayId, legs, now, optimizeFromAccommodation, language]
+    [planner, dayId, legs, now, optimizeFromAccommodation, language]
   );
 
   const anchor = plan?.weatherAnchor ?? null;

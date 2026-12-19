@@ -1,4 +1,4 @@
-import type { Accommodation, Assignment, Day, Place, Reservation } from '@trek/shared';
+import type { Accommodation, Assignment, Day, Place, Reservation, RoadtripPreferences } from '@trek/shared';
 import type { RouteSegment } from '@trek/web/types';
 import { dayExportStops } from '@trek/web/components/Planner/dayRoute';
 import { stopNumbersOfDay } from '@trek/web/components/Planner/stopNumbers';
@@ -20,18 +20,44 @@ import {
   stopDayIds,
 } from '@trek/web/utils/dayMerge';
 import { getDayBookendHotels } from '@trek/web/utils/dayOrder';
+import { assignmentsForDays, placesForDays } from '@trek/web/pages/tripPlanner/tripPlannerModel';
 import { dayWeatherAnchor } from '@trek/web/utils/dayWeather';
 
 import type { AssignmentsMap, DayNotesMap } from '../trip/tripStore';
 
-/** What the day plan is drawn from: the trip as the store holds it. */
-export interface PlanTrip {
+/** The trip as the store holds it. */
+export interface StoredTrip {
   days: Day[];
   assignments: AssignmentsMap;
   dayNotes: DayNotesMap;
   reservations: Reservation[];
   accommodations: Accommodation[];
   places: Place[];
+  enabledAddons: Record<string, boolean>;
+  roadtripPreferences: RoadtripPreferences;
+}
+
+/** What the day plan is drawn from: the trip as the web's planner hands it to the phone timeline. */
+export interface PlanTrip extends StoredTrip {
+  toursEnabled: boolean;
+  /** Whether the road trip's service stops stay out of the days (the traveller's driving setting). */
+  hideServiceStops: boolean;
+}
+
+/**
+ * The stored trip as useTripPlanner derives the planner's day lists and places from
+ * it on a phone, where road trip mode is never on: a stay's own stop and, when the
+ * traveller says so, the service stops left out. The routing reads the stored trip.
+ */
+export function plannerTripOf(stored: StoredTrip): PlanTrip {
+  const hideServiceStops = stored.roadtripPreferences.roadtrip_service_stops_in_days === false;
+  return {
+    ...stored,
+    assignments: assignmentsForDays(stored.assignments, { roadtripMode: false, hideServiceStops }),
+    places: placesForDays(stored.places, hideServiceStops, stored),
+    toursEnabled: !!stored.enabledAddons.tours,
+    hideServiceStops,
+  };
 }
 
 /** One day of the Travel view, everything the web's useMPlanTimeline derives for it (mode 'go'). */
@@ -76,7 +102,7 @@ export function dayPlanOf(
     stopDays: stopDayIds(trip.assignments),
   });
   const merged = getMergedItems({ dayAssignments, dayNotes: trip.dayNotes[String(day.id)] ?? [], dayTransports, dayId: day.id });
-  const { rows, bookendOwners } = buildPlanTimeline({ merged, reservations: trip.reservations, routeSegments: legs, dayId: day.id, toursEnabled: false, places: trip.places });
+  const { rows, bookendOwners } = buildPlanTimeline({ merged, reservations: trip.reservations, routeSegments: legs, dayId: day.id, toursEnabled: trip.toursEnabled, places: trip.places });
   const located = merged.some((it) => it.type === 'transport' && hasCarrierEndpointOnDay(it.data, day.id));
   const booked = merged.some((it) => it.type === 'transport' && isCarrierTransport(it.data));
   const anchor = dayWeatherAnchor(

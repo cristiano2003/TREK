@@ -29,6 +29,7 @@ client is not strict-clean. Contracts and strings come from `@trek/shared`.
 | `utils/dayMerge.ts`, `utils/dayOrder.ts`, `utils/dayWeather.ts`, `utils/dayNoteTime.ts`, `utils/formatters.ts` | the merged day, the hotel bookends, the forecast's anchor, times |
 | `components/Planner/stopNumbers.ts`, `dayRoute.ts` (`dayExportStops`), `dayDetailModel.ts` (`toDisplayTemp`), `DayPlanSidebar.constants.ts` | stop numbers, whether the day has a Maps hand-off, the temperature, row icons |
 | `components/Weather/weatherIcons.ts`, `components/shared/categoryIcons.ts`, `mobile/screens/trip/dockTabs.ts` | the forecast's icon, a place's fallback icon, the dock's sections |
+| `pages/tripPlanner/tripPlannerModel.ts` | `assignmentsForDays`, `placesForDays`: the day lists and places as the planner hands them to the timeline (a stay's own stop hidden, the service stops as the traveller keeps them) |
 | `utils/tripAddons.ts` | `plannerAddonsOf`: which addons apply to the trip, its own list over the instance's, as `usePlannerAddons` reads them |
 
 ### Web plumbing the imported modules reach (`src/web-shims/`)

@@ -42,6 +42,7 @@
     "../../client/src/components/Planner/DayPlanSidebar.constants.ts",
     "../../client/src/utils/dayNoteTime.ts",
     "../../client/src/utils/tripAddons.ts",
+    "../../client/src/pages/tripPlanner/tripPlannerModel.ts",
     "../../client/src/types.ts"
   ]
 }

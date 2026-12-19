@@ -1,4 +1,17 @@
-import type { Accommodation, Assignment, Category, Day, DayNote, Place, Reservation, Trip, TripAddon, WeatherResult } from '@trek/shared';
+import type {
+  Accommodation,
+  Assignment,
+  Category,
+  Day,
+  DayNote,
+  Place,
+  Reservation,
+  RoadtripPreferences,
+  RoadtripVia,
+  Trip,
+  TripAddon,
+  WeatherResult,
+} from '@trek/shared';
 
 import type { PermissionLevels } from '../trip/permissions';
 import type { SessionUser } from './auth';
@@ -21,6 +34,11 @@ export const trekApi = {
   instanceAddons: () => api<{ addons?: { id: string; enabled: boolean }[] }>('GET', '/addons').then((r) => r.addons ?? []),
   /** The trip's own addons, as its owner switched them or as the instance has them (the web's tripAddonsRepo). */
   tripAddons: (id: number) => api<{ addons?: TripAddon[] }>('GET', `/trips/${id}/addons`).then((r) => r.addons ?? []),
+  /** This account's driving settings for the trip (the web's roadtripPreferencesRepo). */
+  roadtripPreferences: (id: number) =>
+    api<{ preferences?: RoadtripPreferences }>('GET', `/trips/${id}/roadtrip/preferences`).then((r) => r.preferences ?? {}),
+  /** The points the trip's drives are routed through (the web's roadtripApi.listVias). */
+  roadtripVias: (id: number) => api<{ vias?: RoadtripVia[] }>('GET', `/trips/${id}/roadtrip/vias`).then((r) => r.vias ?? []),
   categories: () => api<{ categories: Category[] }>('GET', '/categories').then((r) => r.categories),
   me: () => api<{ user: SessionUser }>('GET', '/auth/me').then((r) => r.user),
   /** The instance's permission levels and whether it shows place photos (the web's App.tsx reads both here). */

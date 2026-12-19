@@ -93,5 +93,6 @@ Nothing in the components is a hex literal.
   The held size is measured again whenever the words change: a held box lays
   its text out inside itself, so a streamed answer would otherwise keep its
   first line.
+- `src/ui/fallback.ts`, `src/ui/graphemes.ts`: the face WebKit's font stack draws each character cluster in (Hermes has no `Intl.Segmenter`, so the cluster rules that decide a face are written out; `test/graphemes.test.ts` holds them to ICU's).
 - `src/polyfills.ts`: `Intl.PluralRules` for Hermes, from make-plural's CLDR cardinal rules for every language (`test/plurals.test.ts` holds it to ICU's answers for each language TREK has).
 - `src/ui/primitives.tsx` (`IconGlyph`): the web's icon for a control whose feature is not ported (the map pins, the attachment clip, share): drawn as the web draws it, but not pressable and hidden from VoiceOver. The day plan does the same for Plan, Places, the map and day-picker buttons, the day pill, the Maps button, the up-next arrow and the dock's other sections.

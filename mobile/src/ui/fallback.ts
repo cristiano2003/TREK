@@ -1,4 +1,5 @@
 import { GLYPHS } from '../theme/glyphs.gen';
+import { graphemes } from './graphemes';
 
 /**
  * The faces the web's stacks try before the system's (index.css: `--font-system`
@@ -26,9 +27,17 @@ function holds(face: string, cp: number): boolean {
 /** A run of text and the face that draws it: a bundled family, or null for the system's. */
 export type Run = { text: string; family: string | null };
 
+/** Whether `face` holds every character of a cluster. */
+function holdsAll(face: string, cluster: string): boolean {
+  for (const ch of cluster) if (!holds(face, ch.codePointAt(0) ?? 0)) return false;
+  return true;
+}
+
 /**
  * `text` cut where the face drawing it changes, for a family the app bundles
- * (`Poppins-600`); null when the family's own face draws all of it.
+ * (`Poppins-600`); null when the family's own face draws all of it. As WebKit,
+ * the face is picked per character cluster (graphemes.ts): the first face of
+ * the stack that holds all of it, else the system's.
  */
 export function fallbackRuns(text: string, family: string): Run[] | null {
   const [face, weight] = family.split('-');
@@ -36,14 +45,13 @@ export function fallbackRuns(text: string, family: string): Run[] | null {
   if (!stack || !weight) return null;
   const runs: Run[] = [];
   let mixed = false;
-  for (const ch of text) {
-    const cp = ch.codePointAt(0) ?? 0;
-    const by = stack.find((f) => holds(f, cp));
+  for (const cluster of graphemes(text)) {
+    const by = stack.find((f) => holdsAll(f, cluster));
     const runFamily = by ? `${by}-${weight}` : null;
     if (runFamily !== family) mixed = true;
     const last = runs[runs.length - 1];
-    if (last && last.family === runFamily) last.text += ch;
-    else runs.push({ text: ch, family: runFamily });
+    if (last && last.family === runFamily) last.text += cluster;
+    else runs.push({ text: cluster, family: runFamily });
   }
   return mixed ? runs : null;
 }

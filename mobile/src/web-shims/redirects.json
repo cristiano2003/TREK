@@ -1,0 +1,6 @@
+{
+  "store/settingsStore": "settingsStore.ts",
+  "api/client": "client.ts",
+  "api/valhallaRelay": "valhallaRelay.ts",
+  "repo/routeCacheRepo": "routeCacheRepo.ts"
+}

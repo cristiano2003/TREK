@@ -6,6 +6,12 @@ import { CSS_VARS, TAILWIND, WEB_COLORS } from './cssVars.gen';
 
 type Scheme = keyof typeof CSS_VARS;
 
+/** `color-mix(in srgb, <color> <share>, transparent)`: the colour at `share` of its alpha. */
+function fade(color: string, share: number): string {
+  const [r, g, b, a = 1] = color.match(/[\d.]+/g)!.map(Number);
+  return `rgba(${r}, ${g}, ${b}, ${+(a * share).toFixed(4)})`;
+}
+
 function buildTheme(scheme: Scheme) {
   const vars: Readonly<Record<string, string>> = CSS_VARS[scheme];
   const raw = (name: string) => {
@@ -51,14 +57,27 @@ function buildTheme(scheme: Scheme) {
       gbr: v('--m-gbr'),
       ic: v('--m-ic'),
       sheet: v('--m-sheet'),
+      sheetop: v('--m-sheetop'),
       shbr: v('--m-shbr'),
       dim: v('--m-dim'),
+      dock: v('--m-dock'),
+      card: v('--m-card'),
+      cbr: v('--m-cbr'),
+      rowbr: v('--m-rowbr'),
+      avbr: v('--m-avbr'),
+      act: v('--m-act'),
+      actfg: v('--m-actfg'),
+      stInfo: v('--m-st-info'),
     },
     shadow: {
       card: raw('--shadow-card'),
       dropdown: raw('--shadow-dropdown'),
       sm: TAILWIND.boxShadow.sm,
       md: TAILWIND.boxShadow.md,
+      /** mobile.css `.m-glass-elevated`: a stop's avatar, a leg's pill. */
+      elevated: `0 0 7px ${fade(v('--m-dim'), 0.12)}, 0 3px 8px -4px ${fade(v('--m-dim'), 0.22)}`,
+      /** mobile.css `.m-labelled-dock`. */
+      dock: `0 8px 26px -18px ${v('--m-dim')}`,
     },
     tint: { neutral: web.neutralTint, done: web.doneTint },
     mascotBg: web.welcomeMascotBg,
@@ -76,6 +95,6 @@ export function themeOf(scheme: Scheme): Theme {
 /** The account's appearance setting, over the phone's own when it says 'auto' (the web's applyAppearance). */
 export function useTheme(): Theme {
   const phoneDark = useColorScheme() === 'dark';
-  const darkMode = useSettings((s) => s.darkMode);
+  const darkMode = useSettings((s) => s.settings.dark_mode);
   return THEMES[isDark(darkMode, phoneDark) ? 'dark' : 'light'];
 }

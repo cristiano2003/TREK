@@ -37,16 +37,15 @@ function dayChipLabel(date: string | null | undefined, language: string, fallbac
   return fallback;
 }
 
-/** The dock's sections for the instance's addons, as useTripPlanner builds TRIP_TABS on a phone. */
-function enabledTabIds(addons: string[]): Set<string> {
-  const on = new Set(addons);
+/** The dock's sections for the trip's addons, as useTripPlanner builds TRIP_TABS on a phone. */
+function enabledTabIds(addons: Record<string, boolean>): Set<string> {
   return new Set([
     'plan',
     'transports',
     'buchungen',
-    ...(on.has('roadtrip') ? ['roadtrip'] : []),
-    ...(on.has('packing') ? ['listen'] : []),
-    ...(on.has('budget') ? ['finanzplan'] : []),
+    ...(addons.roadtrip ? ['roadtrip'] : []),
+    ...(addons.packing ? ['listen'] : []),
+    ...(addons.budget ? ['finanzplan'] : []),
   ]);
 }
 

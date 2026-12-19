@@ -1,4 +1,4 @@
-import type { Accommodation, Assignment, Category, Day, DayNote, Place, Reservation, Trip, WeatherResult } from '@trek/shared';
+import type { Accommodation, Assignment, Category, Day, DayNote, Place, Reservation, Trip, TripAddon, WeatherResult } from '@trek/shared';
 
 import type { PermissionLevels } from '../trip/permissions';
 import type { SessionUser } from './auth';
@@ -17,9 +17,10 @@ export const trekApi = {
   /** The forecast the web's weatherApi.get reads (lat, lng, date, lang). */
   weather: (lat: number, lng: number, date: string, lang: string, signal?: AbortSignal) =>
     api<WeatherResult>('GET', `/weather?${new URLSearchParams({ lat: String(lat), lng: String(lng), date, lang })}`, undefined, signal),
-  /** The ids of the addons switched on for this instance (the web's addonStore reads GET /addons). */
-  enabledAddons: () =>
-    api<{ addons?: { id: string; enabled: boolean }[] }>('GET', '/addons').then((r) => (r.addons ?? []).filter((a) => a.enabled).map((a) => a.id)),
+  /** The instance's addons, each on or off (the web's addonStore reads GET /addons). */
+  instanceAddons: () => api<{ addons?: { id: string; enabled: boolean }[] }>('GET', '/addons').then((r) => r.addons ?? []),
+  /** The trip's own addons, as its owner switched them or as the instance has them (the web's tripAddonsRepo). */
+  tripAddons: (id: number) => api<{ addons?: TripAddon[] }>('GET', `/trips/${id}/addons`).then((r) => r.addons ?? []),
   categories: () => api<{ categories: Category[] }>('GET', '/categories').then((r) => r.categories),
   me: () => api<{ user: SessionUser }>('GET', '/auth/me').then((r) => r.user),
   /** The instance's permission levels and whether it shows place photos (the web's App.tsx reads both here). */

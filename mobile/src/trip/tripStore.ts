@@ -1,5 +1,6 @@
 import type { Accommodation, Assignment, Category, Day, DayNote, Place, Reservation, Trip } from '@trek/shared';
 import { findFocusDayId } from '@trek/web/components/Planner/today';
+import { plannerAddonsOf } from '@trek/web/utils/tripAddons';
 import { create } from 'zustand';
 
 import { trekApi } from '../api/trek';
@@ -22,8 +23,8 @@ interface TripState {
   canEditPlaces: boolean;
   /** Whether the instance looks up photos for places without one (app-config `places_photos_enabled`). */
   placesPhotos: boolean;
-  /** The instance's switched-on addons, which decide the trip's sections in the dock. */
-  enabledAddons: string[];
+  /** Which addons apply to this trip, as the web's planner reads them (usePlannerAddons): they decide its sections. */
+  enabledAddons: Record<string, boolean>;
   load: (tripId: number) => Promise<void>;
   refresh: () => Promise<void>;
   selectDay: (dayId: number) => void;
@@ -42,7 +43,7 @@ const EMPTY = {
   selectedDayId: null,
   canEditPlaces: false,
   placesPhotos: true,
-  enabledAddons: [],
+  enabledAddons: {},
 };
 
 export const canEditTrip = (s: TripState, tripId: number): boolean => s.trip?.id === tripId && s.canEditPlaces;
@@ -50,7 +51,7 @@ export const canEditTrip = (s: TripState, tripId: number): boolean => s.trip?.id
 export const useTripStore = create<TripState>((set, get) => ({
   ...EMPTY,
   load: async (tripId) => {
-    const [trip, days, places, categories, reservations, accommodations, addons, user, config] = await Promise.all([
+    const [trip, days, places, categories, reservations, accommodations, instanceAddons, tripAddons, user, config] = await Promise.all([
       trekApi.trip(tripId),
       trekApi.days(tripId),
       trekApi.places(tripId),
@@ -58,7 +59,13 @@ export const useTripStore = create<TripState>((set, get) => ({
       // The plan draws without its bookings rather than not at all, as the web's planner loads them apart.
       trekApi.reservations(tripId).catch(() => [] as Reservation[]),
       trekApi.accommodations(tripId).catch(() => [] as Accommodation[]),
-      trekApi.enabledAddons().catch(() => [] as string[]),
+      // An unreadable list is an unknown one: the planner then guesses the core sections.
+      trekApi.instanceAddons().then(
+        (addons) => ({ addons, known: true }),
+        () => ({ addons: [], known: false })
+      ),
+      // Unreadable, every addon follows the instance, as on the web.
+      trekApi.tripAddons(tripId).catch(() => []),
       trekApi.me(),
       trekApi.appConfig(),
     ]);
@@ -82,7 +89,7 @@ export const useTripStore = create<TripState>((set, get) => ({
       selectedDayId: keep ?? findFocusDayId(days) ?? days[0]?.id ?? null,
       canEditPlaces: canDo('place_edit', config.permissions, user, trip),
       placesPhotos: config.placesPhotos,
-      enabledAddons: addons,
+      enabledAddons: plannerAddonsOf(tripAddons, instanceAddons),
     });
   },
   refresh: async () => {

@@ -41,6 +41,7 @@
     "../../client/src/components/shared/categoryIcons.ts",
     "../../client/src/components/Planner/DayPlanSidebar.constants.ts",
     "../../client/src/utils/dayNoteTime.ts",
+    "../../client/src/utils/tripAddons.ts",
     "../../client/src/types.ts"
   ]
 }

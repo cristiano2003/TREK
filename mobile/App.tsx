@@ -6,9 +6,11 @@ import { CalibrateNative, CalibrateWeb } from './src/parity/Calibrate';
 import { ReferenceWeb } from './src/parity/ReferenceWeb';
 import { WebInspect } from './src/parity/WebInspect';
 
+const PARITY = process.env.EXPO_PUBLIC_PARITY === '1';
+
 export default function App() {
   const url = Linking.useLinkingURL();
-  const params = url ? Linking.parse(url).queryParams ?? {} : {};
+  const params = PARITY && url ? Linking.parse(url).queryParams ?? {} : {};
   const str = (key: string) => (typeof params[key] === 'string' ? (params[key] as string) : '');
 
   if (str('mode') === 'web') {

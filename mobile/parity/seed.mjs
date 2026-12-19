@@ -10,11 +10,24 @@ const arg = (name, fallback) => {
 const api = arg('api', 'http://localhost:3101');
 const llm = arg('llm', 'http://127.0.0.1:3199/v1');
 
-const root = path.join(process.env.TMPDIR ?? os.tmpdir(), 'trek-verify');
-const runId = process.env.TREK_VERIFY_RUN ?? fs.readFileSync(path.join(root, 'current'), 'utf8').trim();
-const stateFile = path.join(root, runId, 'state.json');
-const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
 const CHANGED = 'VerifyChanged12345!';
+
+// The admin comes from --email/--password, or else from a verify-trek run's state.
+let stateFile = null;
+let admin = { email: arg('email'), password: arg('password') };
+if (!admin.email) {
+  const root = path.join(process.env.TMPDIR ?? os.tmpdir(), 'trek-verify');
+  const runId = process.env.TREK_VERIFY_RUN ?? fs.readFileSync(path.join(root, 'current'), 'utf8').trim();
+  stateFile = path.join(root, runId, 'state.json');
+  admin = JSON.parse(fs.readFileSync(stateFile, 'utf8')).admin;
+}
+const remember = (password) => {
+  admin.password = password;
+  if (!stateFile) return;
+  const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  state.admin.password = password;
+  fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+};
 
 async function call(method, url, body, token) {
   const res = await fetch(api + url, {
@@ -29,20 +42,16 @@ async function call(method, url, body, token) {
 const json = async (...a) => JSON.parse(await call(...a));
 
 async function signIn() {
-  const { email } = state.admin;
-  for (const password of [state.admin.password, CHANGED]) {
+  const { email } = admin;
+  for (const password of [...new Set([admin.password, CHANGED])]) {
     try {
       const out = await json('POST', '/api/auth/login', { email, password });
       if (out.user?.must_change_password) {
         await call('PUT', '/api/auth/me/password', { current_password: password, new_password: CHANGED }, out.token);
-        state.admin.password = CHANGED;
-        fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+        remember(CHANGED);
         return (await json('POST', '/api/auth/login', { email, password: CHANGED })).token;
       }
-      if (password !== state.admin.password) {
-        state.admin.password = password;
-        fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
-      }
+      if (password !== admin.password) remember(password);
       return out.token;
     } catch (err) {
       if (!String(err).includes('401')) throw err;
@@ -86,4 +95,4 @@ const after = await turn(
 const applied = after.filter((c) => c.type === 'data-trek-applied').length;
 if (applied !== held.length) throw new Error(`applied ${applied} of ${held.length} held changes`);
 
-console.log(JSON.stringify({ runId, api, email: state.admin.email, password: state.admin.password, trips, held: held.length }));
+console.log(JSON.stringify({ api, email: admin.email, password: admin.password, trips, held: held.length }));

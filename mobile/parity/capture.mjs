@@ -24,7 +24,7 @@ if (motion !== '1') {
 }
 simctl('status_bar', 'booted', 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4', '--dataNetwork', 'wifi');
 
-const q = new URLSearchParams({ mode, trip, path: `/trips/${trip}?assistant=1`, email: arg('email', ''), password: arg('password', '') });
+const q = new URLSearchParams({ mode, trip, scheme, path: `/trips/${trip}?assistant=1`, email: arg('email', ''), password: arg('password', '') });
 if (!process.argv.includes('--no-open')) simctl('openurl', 'booted', `trekmobile://capture?${q}`);
 
 fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import { TREK_ORIGIN } from '../config';
+import { useTheme } from '../theme/theme';
 
 interface Props {
   path: string;
@@ -12,6 +13,7 @@ interface Props {
 
 export function ReferenceWeb({ path, email, password }: Props) {
   const [ready, setReady] = useState(false);
+  const theme = useTheme();
 
   useEffect(() => {
     fetch(`${TREK_ORIGIN}/api/auth/login`, {
@@ -23,7 +25,7 @@ export function ReferenceWeb({ path, email, password }: Props) {
   }, [email, password]);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: theme.m.bg }]}>
       {ready && (
         <WebView
           source={{ uri: TREK_ORIGIN + path }}
@@ -31,7 +33,7 @@ export function ReferenceWeb({ path, email, password }: Props) {
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
           bounces={false}
-          style={styles.root}
+          style={[styles.root, { backgroundColor: theme.m.bg }]}
         />
       )}
     </View>

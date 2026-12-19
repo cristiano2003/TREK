@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import { Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { FONT_FILES } from '../theme/type';
+import { FONT_FILES } from '../theme/fonts';
 
 export const SAMPLES: { face: 'Poppins' | 'Geist'; weight: number; size: number; lh: number; badge?: boolean }[] = [
   { face: 'Poppins', weight: 400, size: 14, lh: 21 },

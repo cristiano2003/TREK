@@ -1,5 +1,6 @@
 import {
   ASSISTANT_ERROR_CODES,
+  type AiPrivacyAckRequest,
   type AiStatusResponse,
   type AssistantChatRequest,
   type AssistantDecisionsRequest,
@@ -61,6 +62,7 @@ const base = (tripId: number) => `/trips/${tripId}/assistant`;
 
 export const assistantApi = {
   status: () => api<AiStatusResponse>('GET', '/ai/status'),
+  ackPrivacy: (body: AiPrivacyAckRequest) => api<SuccessResponse>('POST', '/ai/privacy-ack', body),
   threads: (tripId: number) => api<AssistantThreadListResponse>('GET', `${base(tripId)}/threads`),
   thread: (tripId: number, threadId: number) => api<AssistantThreadResponse>('GET', `${base(tripId)}/threads/${threadId}`),
   deleteThread: (tripId: number, threadId: number) =>

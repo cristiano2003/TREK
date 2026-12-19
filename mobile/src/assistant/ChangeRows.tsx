@@ -29,7 +29,7 @@ import { t } from '../i18n';
 import { badgeFont, font, TYPE } from '../theme/type';
 import { type Theme, useTheme } from '../theme/theme';
 import { useTripStore } from '../trip/tripStore';
-import { IconButton, T } from '../ui/primitives';
+import { IconButton, IconGlyph, T } from '../ui/primitives';
 import { PlanEditSheet } from './PlanEditSheet';
 
 type Tone = 'success' | 'info' | 'warning' | 'danger';
@@ -190,7 +190,7 @@ function Receipt({
       <View style={[styles.flex1, settled && { opacity: 0.6 }]}>
         <ChangeHead item={item} struck={settled} />
       </View>
-      {onMap && <IconButton icon={MapPin} label={t('assistant.change.showOnMap')} />}
+      {onMap && <IconGlyph icon={MapPin} />}
       {canUndo && <IconButton icon={Undo2} label={t('assistant.change.undo')} onPress={onUndo} />}
       <View
         accessibilityRole="image"
@@ -207,6 +207,7 @@ function PendingRow({
   item,
   excluded,
   withChoice,
+  groupedDay,
   disabled,
   onToggle,
   edits,
@@ -215,6 +216,7 @@ function PendingRow({
   item: ChangeItem;
   excluded: boolean;
   withChoice: boolean;
+  groupedDay: boolean;
   disabled: boolean;
   onToggle: () => void;
   edits: AssistantPlanEdits | undefined;
@@ -227,7 +229,9 @@ function PendingRow({
   const dayNote = isDayNoteProposal(preview);
   const editable = !!preview && (visit || dayNote);
   const note = preview && (visit || dayNote) ? proposalNote(preview, edits) : null;
-  const rows = preview ? preview.rows.filter((row) => !(dayNote && row.labelKey === 'time')) : [];
+  const rows = preview
+    ? preview.rows.filter((row) => !(groupedDay && row.labelKey === 'day') && !(dayNote && row.labelKey === 'time'))
+    : [];
   return (
     <View style={[styles.pendingRow, excluded && { opacity: 0.5 }]}>
       {withChoice ? (
@@ -310,6 +314,7 @@ function PendingRow({
 export function ChangeRows({
   items,
   folded,
+  groupedDay,
   excluded,
   disabled,
   undone,
@@ -321,6 +326,8 @@ export function ChangeRows({
 }: {
   items: readonly ChangeItem[];
   folded: boolean;
+  /** The card names the one day all its changes are on, so the rows leave it off. */
+  groupedDay: boolean;
   excluded: ReadonlySet<string>;
   disabled: boolean;
   undone: Readonly<Record<string, true>>;
@@ -341,6 +348,7 @@ export function ChangeRows({
           item={item}
           excluded={excluded.has(item.toolCallId)}
           withChoice={pendingCount > 1}
+          groupedDay={groupedDay}
           disabled={disabled}
           onToggle={() => onToggle(item.toolCallId)}
           edits={planEdits[item.toolCallId]}

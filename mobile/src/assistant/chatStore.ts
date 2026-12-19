@@ -1,5 +1,6 @@
 import {
   ASSISTANT_ERROR_CODES,
+  type AiStatusResponse,
   type AssistantDecision,
   type AssistantErrorCode,
   type AssistantFocus,
@@ -14,7 +15,7 @@ import { create, type StoreApi } from 'zustand';
 
 import { AssistantRequestError, assistantApi } from '../api/assistant';
 import { HttpError } from '../api/http';
-import { LOCALE } from '../i18n';
+import { requestLocale } from '../i18n';
 import { useTripStore } from '../trip/tripStore';
 
 export interface Chat {
@@ -42,6 +43,11 @@ export interface UndoBlockResult {
 
 interface ChatState {
   byTrip: Record<number, Chat>;
+  /** The account's AI status (GET /ai/status): who answers, and whether the user read the privacy note. */
+  status: AiStatusResponse | null;
+  loadStatus: () => Promise<void>;
+  /** The user read the privacy note for the provider that answers now. */
+  ackPrivacy: () => Promise<void>;
   setFocus: (tripId: number, focus: AssistantFocus | null) => void;
   setDraft: (tripId: number, draft: string) => void;
   resume: (tripId: number) => Promise<void>;
@@ -57,6 +63,8 @@ interface ChatState {
   undoBlock: (tripId: number, toolCallIds: readonly string[]) => Promise<UndoBlockResult>;
   cancel: (tripId: number) => void;
   retry: (tripId: number) => Promise<void>;
+  /** Stops the turn running in another window, then sends here. */
+  continueHere: (tripId: number) => Promise<void>;
   dismissError: (tripId: number) => void;
 }
 
@@ -101,7 +109,7 @@ export function errorCodeOf(err: unknown): AssistantErrorCode {
 }
 
 function clientContext() {
-  return { locale: LOCALE, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' };
+  return { locale: requestLocale(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' };
 }
 
 const randomId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -303,6 +311,21 @@ export const useChatStore = create<ChatState>((set, get) => {
 
   return {
     byTrip: {},
+    status: null,
+    loadStatus: async () => {
+      try {
+        set({ status: await assistantApi.status() });
+      } catch {
+        set({ status: null });
+      }
+    },
+    ackPrivacy: async () => {
+      const effective = get().status?.effective;
+      if (!effective) return;
+      await assistantApi.ackPrivacy({ kind: effective.kind, host: effective.host });
+      const status = get().status;
+      if (status) set({ status: { ...status, privacyAcked: true } });
+    },
     setFocus: (tripId, focus) => patch(ctx, tripId, { focus }),
     setDraft: (tripId, draft) => patch(ctx, tripId, { draft }),
     loadThreads,
@@ -370,6 +393,15 @@ export const useChatStore = create<ChatState>((set, get) => {
     },
     cancel: (tripId) => chat(ctx, tripId).abort?.abort(),
     retry,
+    continueHere: async (tripId) => {
+      try {
+        await assistantApi.stop(tripId);
+      } catch (err) {
+        patch(ctx, tripId, { error: errorCodeOf(err) });
+        return;
+      }
+      await retry(tripId);
+    },
     dismissError: (tripId) => patch(ctx, tripId, { error: null }),
   };
 });

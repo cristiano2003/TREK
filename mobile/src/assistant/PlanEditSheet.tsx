@@ -24,8 +24,11 @@ export function PlanEditSheet({
   const [title, setTitle] = useState(
     visit ? (edits?.place?.name ?? preview.subject) : (edits?.noteTitle ?? planField(preview, 'title') ?? preview.subject)
   );
-  const [start, setStart] = useState(edits?.startTime ?? planField(preview, 'time') ?? '');
-  const [end, setEnd] = useState(edits?.endTime ?? planField(preview, 'endTime') ?? '');
+  // What the assistant proposed; an edit is kept only where the form differs from it, a cleared time as null.
+  const proposedStart = planField(preview, 'time') ?? '';
+  const proposedEnd = planField(preview, 'endTime') ?? '';
+  const [start, setStart] = useState(edits?.startTime === undefined ? proposedStart : (edits.startTime ?? ''));
+  const [end, setEnd] = useState(edits?.endTime === undefined ? proposedEnd : (edits.endTime ?? ''));
   const [note, setNote] = useState(proposalNote(preview, edits) ?? '');
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   const valid = title.trim() !== '' && (!visit || ((start === '' || time.test(start)) && (end === '' || time.test(end))));
@@ -34,8 +37,8 @@ export function PlanEditSheet({
     const patch: AssistantPlanEdits = visit
       ? {
           ...(title !== preview.subject ? { place: { name: title.trim() } } : {}),
-          ...(start ? { startTime: start } : {}),
-          ...(end ? { endTime: end } : {}),
+          ...(start !== proposedStart ? { startTime: start || null } : {}),
+          ...(end !== proposedEnd ? { endTime: end || null } : {}),
           notes: note || null,
         }
       : { noteTitle: title.trim(), noteBody: note || null };
@@ -76,10 +79,12 @@ export function PlanEditSheet({
         )}
         {field(t(visit ? 'assistant.change.label.notes' : 'assistant.change.label.content'), note, setNote, { multiline: true })}
         <View style={styles.foot}>
-          <Pressable onPress={onClose} style={[styles.button, { backgroundColor: theme.surface.card, boxShadow: `0 0 0 1px ${theme.edge.faint}` }]}>
+          <Pressable accessibilityRole="button" onPress={onClose} style={[styles.button, { backgroundColor: theme.surface.card, boxShadow: `0 0 0 1px ${theme.edge.faint}` }]}>
             <T style={[TYPE.body(500), { color: theme.content.DEFAULT }]}>{t('common.cancel')}</T>
           </Pressable>
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !valid }}
             disabled={!valid}
             onPress={save}
             style={[styles.button, { backgroundColor: theme.accent.DEFAULT }, !valid && { opacity: 0.5 }]}

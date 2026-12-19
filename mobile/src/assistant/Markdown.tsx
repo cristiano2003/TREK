@@ -8,9 +8,60 @@ import { T } from '../ui/primitives';
 type Block =
   | { kind: 'p'; text: string }
   | { kind: 'h'; text: string }
-  | { kind: 'ul' | 'ol'; items: string[] }
+  | { kind: 'list'; ordered: boolean; start: number; items: Block[][] }
   | { kind: 'pre'; text: string }
   | { kind: 'quote'; text: string };
+
+const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])( +|$)(.*)$/;
+const BLOCK_START = /^ {0,3}(```|#{1,6}\s|[-*+]\s|\d{1,9}[.)]\s|>)/;
+const indentOf = (line: string) => line.length - line.trimStart().length;
+
+/** The marker's kind: a list goes on while its items keep it, as in CommonMark. */
+const markerKind = (marker: string) => (/\d/.test(marker) ? `ol${marker.slice(-1)}` : `ul${marker}`);
+
+/**
+ * One list from `lines[at]` on: its items, each parsed as blocks of its own
+ * from the lines indented under its marker, so a nested list sits in the item
+ * it belongs to. Returns the list and the first line after it.
+ */
+function parseList(lines: readonly string[], at: number): { block: Block; next: number } {
+  const first = LIST_ITEM.exec(lines[at] ?? '');
+  const kind = markerKind(first?.[2] ?? '-');
+  const ordered = kind.startsWith('ol');
+  const items: Block[][] = [];
+  let i = at;
+  for (;;) {
+    const m = LIST_ITEM.exec(lines[i] ?? '');
+    if (!m || markerKind(m[2] ?? '') !== kind || (items.length > 0 && indentOf(lines[i] ?? '') > indentOf(lines[at] ?? ''))) break;
+    const content = (m[1] ?? '').length + (m[2] ?? '').length + Math.max(1, (m[3] ?? '').length);
+    const body = [m[4] ?? ''];
+    i++;
+    while (i < lines.length) {
+      const line = lines[i] ?? '';
+      if (!line.trim()) {
+        let ahead = i + 1;
+        while (ahead < lines.length && !(lines[ahead] ?? '').trim()) ahead++;
+        if (ahead < lines.length && indentOf(lines[ahead] ?? '') >= content) {
+          body.push('');
+          i++;
+          continue;
+        }
+        break;
+      }
+      if (indentOf(line) >= content) body.push(line.slice(content));
+      else if (!BLOCK_START.test(line) && (body[body.length - 1] ?? '').trim()) body.push(line.trim());
+      else break;
+      i++;
+    }
+    items.push(parseBlocks(body.join('\n')));
+    let sibling = i;
+    while (sibling < lines.length && !(lines[sibling] ?? '').trim()) sibling++;
+    const s = LIST_ITEM.exec(lines[sibling] ?? '');
+    if (!s || markerKind(s[2] ?? '') !== kind || indentOf(lines[sibling] ?? '') >= content) break;
+    i = sibling;
+  }
+  return { block: { kind: 'list', ordered, start: ordered ? Number.parseInt(first?.[2] ?? '1', 10) : 1, items }, next: i };
+}
 
 export function parseBlocks(source: string): Block[] {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
@@ -36,13 +87,10 @@ export function parseBlocks(source: string): Block[] {
       i++;
       continue;
     }
-    const bullet = /^\s*[-*+]\s+/;
-    const numbered = /^\s*\d+[.)]\s+/;
-    if (bullet.test(line) || numbered.test(line)) {
-      const marker = bullet.test(line) ? bullet : numbered;
-      const items: string[] = [];
-      while (i < lines.length && marker.test(lines[i] ?? '')) items.push((lines[i++] ?? '').replace(marker, ''));
-      blocks.push({ kind: marker === bullet ? 'ul' : 'ol', items });
+    if (LIST_ITEM.test(line) && (LIST_ITEM.exec(line)?.[4] ?? '').trim()) {
+      const { block, next } = parseList(lines, i);
+      blocks.push(block);
+      i = next;
       continue;
     }
     if (/^>\s?/.test(line)) {
@@ -52,21 +100,36 @@ export function parseBlocks(source: string): Block[] {
       continue;
     }
     const body: string[] = [];
-    while (i < lines.length && (lines[i] ?? '').trim() && !/^(```|#{1,6}\s|\s*[-*+]\s|\s*\d+[.)]\s|>)/.test(lines[i] ?? ''))
-      body.push(lines[i++] ?? '');
+    while (i < lines.length && (lines[i] ?? '').trim() && (body.length === 0 || !BLOCK_START.test(lines[i] ?? '')))
+      body.push((lines[i++] ?? '').trim());
     blocks.push({ kind: 'p', text: body.join('\n') });
   }
   return blocks;
 }
 
+/**
+ * Where a link may go, as the web's sanitizer decides it (react-markdown's
+ * urlTransform and rehype-sanitize's default schema): only these protocols
+ * stay a link. A link into TREK (`/trips/...`) stays in the web app, and this
+ * app has no screen for it, so it reads as text here, as does anything else
+ * without one of these protocols.
+ */
+const LINK_PROTOCOLS = /^(https?|ircs?|mailto|xmpp)$/i;
+
+function linkHref(href: string): string | null {
+  const colon = href.indexOf(':');
+  if (colon <= 0) return null;
+  return LINK_PROTOCOLS.test(href.slice(0, colon)) ? href : null;
+}
+
 function hostOf(href: string): string | null {
-  const m = href.match(/^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i);
+  const m = href.match(/^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?([^/?#]+)/i);
   return m?.[1] ?? null;
 }
 
 function inline(text: string, theme: Theme, key = 'i'): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\))/g;
+  const re = /(\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_|`([^`]+)`|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let n = 0;
@@ -92,19 +155,24 @@ function inline(text: string, theme: Theme, key = 'i'): ReactNode[] {
         </T>
       );
     } else if (m[7] && m[8]) {
-      const href = m[8];
-      const host = href.startsWith('/') ? null : hostOf(href);
       const label = m[7];
-      out.push(
-        <T
-          key={k}
-          onPress={() => void Linking.openURL(href)}
-          style={{ color: theme.accent.DEFAULT, textDecorationLine: 'underline' }}
-        >
-          {label}
-          {host && label !== host && label !== href ? <T style={{ color: theme.content.muted }}> ({host})</T> : null}
-        </T>
-      );
+      const href = linkHref(m[8]);
+      if (href === null) {
+        out.push(...inline(label, theme, k));
+      } else {
+        const host = hostOf(href);
+        out.push(
+          <T
+            key={k}
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(href)}
+            style={{ color: theme.accent.DEFAULT, textDecorationLine: 'underline' }}
+          >
+            {label}
+            {host && label !== host && label !== href ? <T style={{ color: theme.content.muted }}> ({host})</T> : null}
+          </T>
+        );
+      }
     }
     last = m.index + m[0].length;
   }
@@ -112,43 +180,74 @@ function inline(text: string, theme: Theme, key = 'i'): ReactNode[] {
   return out;
 }
 
-function MarkdownView({ text }: { text: string }) {
-  const theme = useTheme();
-  const blocks = parseBlocks(text);
+const GAP = 7;
+const ITEM_GAP = 2.1;
+
+function BlocksView({
+  blocks,
+  theme,
+  path,
+  spaced = false,
+}: {
+  blocks: readonly Block[];
+  theme: Theme;
+  path: string;
+  /** A gap above the first block too: it follows an item's own line. */
+  spaced?: boolean;
+}) {
   const base = [TYPE.body(), { color: theme.content.DEFAULT }];
   return (
-    <View>
+    <>
       {blocks.map((block, i) => {
-        const gap = i === 0 ? null : { marginTop: block.kind === 'h' ? 10.5 : 7 };
+        const key = `${path}${i}`;
+        const gap = i === 0 && !spaced ? null : { marginTop: block.kind === 'h' ? 10.5 : GAP };
         if (block.kind === 'p' || block.kind === 'h')
           return (
-            <T key={i} style={[base, block.kind === 'h' && TYPE.body(600), gap]}>
-              {inline(block.text, theme, `b${i}`)}
+            <T key={key} style={[base, block.kind === 'h' && TYPE.body(600), gap]}>
+              {inline(block.text, theme, key)}
             </T>
           );
         if (block.kind === 'pre')
           return (
-            <View key={i} style={[styles.pre, { backgroundColor: theme.surface.tertiary }, gap]}>
+            <View key={key} style={[styles.pre, { backgroundColor: theme.surface.tertiary }, gap]}>
               <T style={[base, { fontFamily: 'Menlo', fontSize: 12.9 }]}>{block.text}</T>
             </View>
           );
         if (block.kind === 'quote')
           return (
-            <View key={i} style={[styles.quote, { borderStartColor: theme.edge.DEFAULT }, gap]}>
-              <T style={[base, { color: theme.content.secondary }]}>{inline(block.text, theme, `q${i}`)}</T>
+            <View key={key} style={[styles.quote, { borderStartColor: theme.edge.DEFAULT }, gap]}>
+              <T style={[base, { color: theme.content.secondary }]}>{inline(block.text, theme, key)}</T>
             </View>
           );
         return (
-          <View key={i} style={[styles.list, gap]}>
-            {block.items.map((item, j) => (
-              <View key={j} style={[styles.item, j > 0 && { marginTop: 2.1 }]}>
-                <T style={[base, styles.marker]}>{block.kind === 'ul' ? '•' : `${j + 1}.`}</T>
-                <T style={[base, styles.itemText]}>{inline(item, theme, `l${i}-${j}`)}</T>
-              </View>
-            ))}
+          <View key={key} style={[styles.list, gap]}>
+            {block.items.map((item, j) => {
+              const [lead, ...rest] = item;
+              const text = lead?.kind === 'p' ? lead : null;
+              // A nested list's bottom margin collapses into the next item's top, as in CSS.
+              const after = block.items[j - 1]?.some((b) => b.kind !== 'p' && b.kind !== 'h') ? GAP : ITEM_GAP;
+              return (
+                <View key={j} style={j > 0 && { marginTop: after }}>
+                  <View style={styles.item}>
+                    <T style={[base, styles.marker]}>{block.ordered ? `${block.start + j}.` : '•'}</T>
+                    {text && <T style={[base, styles.itemText]}>{inline(text.text, theme, `${key}-${j}`)}</T>}
+                  </View>
+                  <BlocksView blocks={text ? rest : item} theme={theme} path={`${key}-${j}-`} spaced={!!text} />
+                </View>
+              );
+            })}
           </View>
         );
       })}
+    </>
+  );
+}
+
+function MarkdownView({ text }: { text: string }) {
+  const theme = useTheme();
+  return (
+    <View>
+      <BlocksView blocks={parseBlocks(text)} theme={theme} path="b" />
     </View>
   );
 }

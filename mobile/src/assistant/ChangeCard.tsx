@@ -1,12 +1,14 @@
 import type { ChangeItem } from '@trek/web/components/Assistant/assistantParts';
-import { Check, CheckCheck, CircleCheck, ListChecks, LoaderCircle, MapPin, TriangleAlert, Undo2 } from 'lucide-react-native';
+import type { Day } from '@trek/shared';
+import { Check, CheckCheck, ChevronDown, CircleCheck, ListChecks, LoaderCircle, MapPin, TriangleAlert, Undo2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../i18n';
 import { badgeFont, font, TYPE } from '../theme/type';
 import { useTheme } from '../theme/theme';
-import { IconButton, T } from '../ui/primitives';
+import { useTripStore } from '../trip/tripStore';
+import { IconButton, IconGlyph, T } from '../ui/primitives';
 import { ChangeRows } from './ChangeRows';
 import { dayChangesOf, excludedOf, invalidEdits, undoableNow, useFitCheck, useUndoClock, useWeekDays, type WeekDay } from './changeModel';
 import { chatOf, useChatStore } from './chatStore';
@@ -166,11 +168,44 @@ function UndoAllButton({ tripId, toolCallIds }: { tripId: number; toolCallIds: r
       const { done, stale, failed } = await undoBlock(tripId, toolCallIds);
       if (failed > 0) Alert.alert(t('assistant.change.undoAllFailed', { count: failed }));
       else if (stale > 0) Alert.alert(t('assistant.change.undoAllPartial', { done, stale }));
+      else Alert.alert(t('assistant.change.undoneAll', { count: done }));
     } finally {
       setBusy(false);
     }
   };
   return <IconButton icon={busy ? LoaderCircle : Undo2} label={t('assistant.change.undoAll')} disabled={busy} onPress={() => void run()} />;
+}
+
+/** The header of a plan for one day (the web's `<details>` summary): the day, its title, and a fold. */
+function DayGroup({ day, children }: { day: Day; children: React.ReactNode }) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(true);
+  const label = `${t('assistant.week.day')} ${day.day_number}`;
+  return (
+    <View style={styles.dayGroup}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={day.title ? `${label}, ${day.title}` : label}
+        onPress={() => setOpen(!open)}
+        style={[styles.daySummary, { backgroundColor: theme.surface.tertiary }]}
+      >
+        <View style={[styles.dayTile, { backgroundColor: theme.surface.card, boxShadow: theme.shadow.sm }]}>
+          <T style={[badgeFont(12, 600, 'Geist'), { fontVariant: ['tabular-nums'], color: theme.content.muted }]}>{day.day_number}</T>
+        </View>
+        <T style={[TYPE.body(700), { color: theme.content.DEFAULT }]}>{label}</T>
+        {day.title ? (
+          <T numberOfLines={1} style={[TYPE.caption(), styles.dayTitle, { color: theme.content.muted }]}>
+            {day.title}
+          </T>
+        ) : null}
+        <View style={[styles.dayChevron, !open && { transform: [{ rotate: '-90deg' }] }]}>
+          <ChevronDown size={15} strokeWidth={2} color={theme.content.muted} />
+        </View>
+      </Pressable>
+      {open && children}
+    </View>
+  );
 }
 
 export function ChangeCard({ tripId, items }: { tripId: number; items: ChangeItem[] }) {
@@ -191,6 +226,11 @@ export function ChangeCard({ tripId, items }: { tripId: number; items: ChangeIte
   const invalid = invalidEdits(pending, excluded, planEdits);
   const changes = useMemo(() => dayChangesOf(items, excluded), [items, excluded]);
   const undoable = items.filter((i) => undoableNow(i, undone, now)).map((i) => i.toolCallId);
+  const planDayId = pending[0]?.preview?.dayId;
+  const planDay = useTripStore((s) => (s.trip?.id === tripId ? s.days.find((day) => day.id === planDayId) : undefined));
+  // Every change on the same day: one header names it, the rows leave it off.
+  const groupedDay =
+    pending.length > 1 && pending.length === items.length && !!planDay && pending.every((i) => i.preview?.dayId === planDayId);
   const week = useWeekDays(tripId, pending);
   const [showAll, setShowAll] = useState(false);
   const folded = week.length > 0 && !showAll;
@@ -214,10 +254,25 @@ export function ChangeCard({ tripId, items }: { tripId: number; items: ChangeIte
   };
 
   const open = pending.length > 0;
+  const rows = (
+    <ChangeRows
+      items={items}
+      folded={folded}
+      groupedDay={groupedDay}
+      excluded={excluded}
+      disabled={isRunning}
+      undone={undone}
+      undoable={undoable}
+      onToggle={toggle}
+      onUndo={(id) => void runUndo(id)}
+      planEdits={planEdits}
+      onEdit={(id, patch) => savePlanEdit(tripId, id, patch)}
+    />
+  );
   const actions = open ? (
     <>
       {fit && <FitPill problems={fit} />}
-      {changes.length > 0 && <IconButton icon={MapPin} label={t('assistant.change.viewOnMap')} />}
+      {changes.length > 0 && <IconGlyph icon={MapPin} />}
     </>
   ) : (
     undoable.length >= 2 && <UndoAllButton tripId={tripId} toolCallIds={undoable} />
@@ -243,18 +298,7 @@ export function ChangeCard({ tripId, items }: { tripId: number; items: ChangeIte
               </T>
             </Pressable>
           )}
-          <ChangeRows
-            items={items}
-            folded={folded}
-            excluded={excluded}
-            disabled={isRunning}
-            undone={undone}
-            undoable={undoable}
-            onToggle={toggle}
-            onUndo={(id) => void runUndo(id)}
-            planEdits={planEdits}
-            onEdit={(id, patch) => savePlanEdit(tripId, id, patch)}
-          />
+          {!folded && groupedDay && planDay ? <DayGroup day={planDay}>{rows}</DayGroup> : rows}
         </View>
         {open && (
           <View style={[styles.foot, { backgroundColor: theme.surface.secondary, borderTopColor: theme.edge.faint }]}>
@@ -310,6 +354,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dayGroup: { marginTop: 4 },
+  daySummary: {
+    marginHorizontal: -6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingStart: 6,
+    paddingEnd: 14,
+  },
+  dayTile: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  dayTitle: { flexShrink: 1, minWidth: 0 },
+  dayChevron: { marginStart: 'auto', flexShrink: 0 },
   showAll: { marginBottom: 4, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
   foot: {
     marginTop: 12,

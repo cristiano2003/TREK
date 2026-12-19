@@ -2,16 +2,6 @@ import type { TextStyle } from 'react-native';
 
 import { TAILWIND } from './cssVars.gen';
 
-export const FONT_FILES = {
-  'Poppins-400': require('../../assets/fonts/Poppins-400.ttf'),
-  'Poppins-500': require('../../assets/fonts/Poppins-500.ttf'),
-  'Poppins-600': require('../../assets/fonts/Poppins-600.ttf'),
-  'Poppins-700': require('../../assets/fonts/Poppins-700.ttf'),
-  'Geist-400': require('../../assets/fonts/Geist-400.ttf'),
-  'Geist-500': require('../../assets/fonts/Geist-500.ttf'),
-  'Geist-600': require('../../assets/fonts/Geist-600.ttf'),
-} as const;
-
 type Weight = 400 | 500 | 600 | 700;
 type Face = 'Poppins' | 'Geist';
 

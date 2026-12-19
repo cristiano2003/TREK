@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 
 import { useState } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Text, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme/theme';
 
@@ -89,6 +89,19 @@ export function IconButton({
   );
 }
 
+/**
+ * The icon of a web button whose action this app does not have (the map, an
+ * attachment): drawn where the web draws it, so the screen matches, but not a
+ * control: nothing to press, and hidden from VoiceOver.
+ */
+export function IconGlyph({ icon: Icon, size = 14, strokeWidth = 2, style }: { icon: LucideIcon; size?: number; strokeWidth?: number; style?: StyleProp<ViewStyle> }) {
+  const theme = useTheme();
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.iconButton, style]}>
+      <Icon size={size} strokeWidth={strokeWidth} color={theme.content.muted} />
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   iconButton: { width: 28, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },

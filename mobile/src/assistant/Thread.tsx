@@ -1,4 +1,5 @@
-import { connectionErrorOf, errorView } from '@trek/web/components/Assistant/assistantModel';
+import { type AssistantErrorActionKind, connectionErrorOf, errorView } from '@trek/web/components/Assistant/assistantModel';
+import { providerLabel } from '@trek/web/components/Assistant/providerCatalog';
 import { ArrowDown, CircleAlert } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -10,6 +11,7 @@ import { T } from '../ui/primitives';
 import { chatOf, useChatStore } from './chatStore';
 import { Composer } from './Composer';
 import { Message } from './Message';
+import { PrivacyBanner } from './PrivacyBanner';
 import { useAssistantContext } from './useSuggestions';
 import { useThreadScroll } from './useThreadScroll';
 
@@ -61,20 +63,28 @@ function Suggestions({ tripId, suggestions }: { tripId: number; suggestions: { i
   );
 }
 
+/** The actions this app can take; the web's others open its settings or a page this app has not. */
+const RUNNABLE: ReadonlySet<AssistantErrorActionKind> = new Set(['retry', 'continueHere']);
+
 function ErrorLine({ tripId }: { tripId: number }) {
   const theme = useTheme();
   const error = useChatStore((s) => chatOf(s, tripId).error);
+  const status = useChatStore((s) => s.status);
   const retry = useChatStore((s) => s.retry);
-  const code = error ?? connectionErrorOf(null);
+  const continueHere = useChatStore((s) => s.continueHere);
+  const code = error ?? connectionErrorOf(status);
   if (!code) return null;
-  const view = errorView(code, { canConnectOwn: false, provider: '' });
-  const action = view.action?.kind === 'retry' || view.action?.kind === 'continueHere' ? view.action : null;
+  const effective = status?.effective;
+  const provider = effective ? providerLabel(effective.kind, effective.host) : '';
+  const view = errorView(code, { canConnectOwn: false, provider });
+  const action = view.action && RUNNABLE.has(view.action.kind) ? view.action : null;
+  const run = () => void (action?.kind === 'continueHere' ? continueHere(tripId) : retry(tripId));
   return (
     <View accessibilityRole="alert" style={[styles.error, { backgroundColor: theme.surface.secondary }]}>
       <CircleAlert size={14} strokeWidth={2} color={theme.warning.DEFAULT} />
-      <T style={[TYPE.caption(), styles.flex1, { color: theme.content.secondary }]}>{t(view.messageKey, { provider: '' })}</T>
+      <T style={[TYPE.caption(), styles.flex1, { color: theme.content.secondary }]}>{t(view.messageKey, { provider })}</T>
       {action && (
-        <Pressable accessibilityRole="button" onPress={() => void retry(tripId)} style={styles.errorAction}>
+        <Pressable accessibilityRole="button" onPress={run} style={styles.errorAction}>
           <T style={[TYPE.caption(500), { color: theme.accent.DEFAULT }]}>{t(action.labelKey)}</T>
         </Pressable>
       )}
@@ -136,6 +146,7 @@ export function Thread({ tripId, tripTitle }: { tripId: number; tripTitle: strin
         )}
         {empty && <Suggestions tripId={tripId} suggestions={suggestions} />}
         <ErrorLine tripId={tripId} />
+        <PrivacyBanner />
         <Composer
           tripId={tripId}
           tripTitle={tripTitle}

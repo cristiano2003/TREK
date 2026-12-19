@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 
+import { isDark, useSettings } from '../settings';
+
 import { CSS_VARS, TAILWIND, WEB_COLORS } from './cssVars.gen';
 
 type Scheme = keyof typeof CSS_VARS;
@@ -71,6 +73,9 @@ export function themeOf(scheme: Scheme): Theme {
   return THEMES[scheme];
 }
 
+/** The account's appearance setting, over the phone's own when it says 'auto' (the web's applyAppearance). */
 export function useTheme(): Theme {
-  return THEMES[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const phoneDark = useColorScheme() === 'dark';
+  const darkMode = useSettings((s) => s.darkMode);
+  return THEMES[isDark(darkMode, phoneDark) ? 'dark' : 'light'];
 }

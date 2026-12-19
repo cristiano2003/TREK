@@ -5,12 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chatOf, useChatStore } from '../assistant/chatStore';
 import { Thread } from '../assistant/Thread';
-import { LOCALE, t } from '../i18n';
+import { intlLocale, t } from '../i18n';
 import { TYPE } from '../theme/type';
 import { useTheme } from '../theme/theme';
 import { useTripStore } from '../trip/tripStore';
 import { T } from '../ui/primitives';
-import { StatusBarEdge } from '../ui/StatusBarEdge';
 
 function RoundButton({
   label,
@@ -182,7 +181,6 @@ export function AssistantScreen({ tripId, onClose }: { tripId: number; onClose: 
         </View>
 
         <Thread tripId={tripId} tripTitle={tripTitle} />
-        <StatusBarEdge dark={theme.dark} />
 
         {panel === 'history' && (
           <Panel top={safeTop + 48} onClose={() => setPanel(null)}>
@@ -198,7 +196,7 @@ export function AssistantScreen({ tripId, onClose }: { tripId: number; onClose: 
                   onPress={() => pick(() => void store.openThread(tripId, th.id))}
                   trailing={
                     <T style={[TYPE.caption(), { color: theme.m.muted }]}>
-                      {new Date(th.lastMessageAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}
+                      {new Date(th.lastMessageAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })}
                     </T>
                   }
                 />

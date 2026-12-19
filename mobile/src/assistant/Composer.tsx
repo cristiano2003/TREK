@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { t } from '../i18n';
 import { TYPE } from '../theme/type';
 import { useTheme } from '../theme/theme';
-import { T } from '../ui/primitives';
+import { IconGlyph, T } from '../ui/primitives';
 import { useReducedMotion } from '../ui/reducedMotion';
 import { chatOf, useChatStore } from './chatStore';
 
@@ -105,9 +105,7 @@ export function Composer({
         </View>
       )}
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.attach.button')} style={styles.action}>
-          <Paperclip size={17} strokeWidth={2} color={theme.content.muted} />
-        </Pressable>
+        <IconGlyph icon={Paperclip} size={17} style={styles.action} />
         <TextInput
           value={draft}
           onChangeText={(text) => setDraft(tripId, text)}

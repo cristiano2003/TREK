@@ -3,7 +3,7 @@ import { dayLabel } from '@trek/web/utils/dayLabel';
 import { localIsoDate } from '@trek/web/utils/localDate';
 import { useEffect, useMemo } from 'react';
 
-import { LOCALE, t } from '../i18n';
+import { intlLocale, t } from '../i18n';
 import { canEditTrip, useTripStore } from '../trip/tripStore';
 import { chatOf, useChatStore } from './chatStore';
 
@@ -36,7 +36,7 @@ export function useAssistantContext(tripId: number) {
     if (!trip || !focus || focus.dayId === undefined) return null;
     const index = days.findIndex((d) => d.id === focus.dayId);
     const day = days[index];
-    return day ? dayLabel(day, index, t, LOCALE) : null;
+    return day ? dayLabel(day, index, t, intlLocale()) : null;
   }, [trip, focus, days]);
 
   const canEdit = useTripStore((s) => canEditTrip(s, tripId));

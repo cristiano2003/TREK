@@ -1,4 +1,5 @@
 import type { Assignment, Category, Day, Place, Trip } from '@trek/shared';
+import { findFocusDayId } from '@trek/web/components/Planner/today';
 import { create } from 'zustand';
 
 import { trekApi } from '../api/trek';
@@ -43,7 +44,8 @@ export const useTripStore = create<TripState>((set, get) => ({
       assignments,
       places,
       categories,
-      selectedDayId: keep ?? days[0]?.id ?? null,
+      // The day the phone plan opens on (useMTripDayResume): today, else the next day ahead, else the first.
+      selectedDayId: keep ?? findFocusDayId(days) ?? days[0]?.id ?? null,
       canEditPlaces: canDo('place_edit', levels, user, trip),
     });
   },

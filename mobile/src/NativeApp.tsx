@@ -2,16 +2,18 @@ import type { Trip } from '@trek/shared';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronRight } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resumeSession, signIn, signOut } from './api/auth';
 import { trekApi } from './api/trek';
 import { useChatStore } from './assistant/chatStore';
-import { t } from './i18n';
+import { t, useLocale } from './i18n';
 import { AssistantScreen } from './screens/AssistantScreen';
-import { FONT_FILES, TYPE } from './theme/type';
+import { loadSettings, resetSettings } from './settings';
+import { FONT_FILES } from './theme/fonts';
+import { TYPE } from './theme/type';
 import { useTheme } from './theme/theme';
 import { useTripStore } from './trip/tripStore';
 import { T } from './ui/primitives';
@@ -136,38 +138,55 @@ function TripList({ onOpen, onSignOut }: { onOpen: (tripId: number) => void; onS
 
 function TripAssistant({ tripId, onClose }: { tripId: number; onClose: () => void }) {
   const theme = useTheme();
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
+    setState('loading');
     useTripStore.getState().clear();
-    void Promise.all([useTripStore.getState().load(tripId), useChatStore.getState().resume(tripId)]).then(
-      () => alive && setReady(true),
-      () => alive && setFailed(true)
+    const chat = useChatStore.getState();
+    void Promise.all([useTripStore.getState().load(tripId), chat.resume(tripId), chat.loadStatus()]).then(
+      () => alive && setState('ready'),
+      () => alive && setState('failed')
     );
     return () => {
       alive = false;
     };
-  }, [tripId]);
-  if (failed) {
+  }, [tripId, attempt]);
+  if (state === 'failed') {
+    const action = [styles.action, { backgroundColor: theme.surface.card, borderColor: theme.edge.faint }];
     return (
       <Centered>
         <T style={[TYPE.body(), { color: theme.m.ink }]}>{t('assistant.error.generic')}</T>
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" onPress={onClose} style={action}>
+            <T style={[TYPE.body(500), { color: theme.content.DEFAULT }]}>{t('common.back')}</T>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAttempt((n) => n + 1)}
+            style={[styles.action, { backgroundColor: theme.accent.DEFAULT, borderColor: theme.accent.DEFAULT }]}
+          >
+            <T style={[TYPE.body(500), { color: theme.accent.text }]}>{t('assistant.errorAction.retry')}</T>
+          </Pressable>
+        </View>
       </Centered>
     );
   }
-  if (!ready) return <Centered>{null}</Centered>;
+  if (state === 'loading') return <Centered>{null}</Centered>;
   return <AssistantScreen tripId={tripId} onClose={onClose} />;
 }
 
 function Root({ launch }: { launch: Launch | null }) {
   const theme = useTheme();
+  const language = useLocale((s) => s.language);
   const [route, setRoute] = useState<Route>({ name: 'boot' });
 
   const boot = useCallback(async () => {
     if (launch?.email) {
       try {
         if (!(await resumeSession(launch.email))) await signIn(launch.email, launch.password);
+        await loadSettings();
         setRoute(launch.tripId ? { name: 'assistant', tripId: launch.tripId } : { name: 'trips' });
       } catch {
         setRoute({ name: 'login', error: t('login.error') });
@@ -175,6 +194,7 @@ function Root({ launch }: { launch: Launch | null }) {
       return;
     }
     const user = await resumeSession().catch(() => null);
+    if (user) await loadSettings();
     setRoute(user ? (launch?.tripId ? { name: 'assistant', tripId: launch.tripId } : { name: 'trips' }) : { name: 'login', error: null });
   }, [launch]);
 
@@ -182,19 +202,26 @@ function Root({ launch }: { launch: Launch | null }) {
     void boot();
   }, [boot]);
 
+  // A new language redraws every screen in it.
   return (
-    <>
+    <Fragment key={language}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       {route.name === 'boot' && <Centered>{null}</Centered>}
-      {route.name === 'login' && <Login error={route.error} onSignedIn={() => setRoute({ name: 'trips' })} />}
+      {route.name === 'login' && (
+        <Login error={route.error} onSignedIn={() => void loadSettings().then(() => setRoute({ name: 'trips' }))} />
+      )}
       {route.name === 'trips' && (
         <TripList
           onOpen={(tripId) => setRoute({ name: 'assistant', tripId })}
-          onSignOut={() => void signOut().then(() => setRoute({ name: 'login', error: null }))}
+          onSignOut={() =>
+            void signOut()
+              .then(resetSettings)
+              .then(() => setRoute({ name: 'login', error: null }))
+          }
         />
       )}
       {route.name === 'assistant' && <TripAssistant tripId={route.tripId} onClose={() => setRoute({ name: 'trips' })} />}
-    </>
+    </Fragment>
   );
 }
 
@@ -211,5 +238,7 @@ const styles = StyleSheet.create({
   primary: { height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 },
   list: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  action: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
   tripRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, padding: 14 },
 });

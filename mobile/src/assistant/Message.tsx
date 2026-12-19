@@ -78,7 +78,7 @@ function Block({ tripId, block }: { tripId: number; block: MessageBlock }) {
   return null;
 }
 
-function BarButton({ label, onPress, children }: { label: string; onPress?: () => void; children: React.ReactNode }) {
+function BarButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -115,9 +115,10 @@ function ActionBar({ message, writing }: { message: AssistantMessage; writing: b
           {copied ? <Check size={14} strokeWidth={2} color={color} /> : <Copy size={14} strokeWidth={2} color={color} />}
         </BarButton>
         {canShare && (
-          <BarButton label={t('assistant.share.button')}>
+          // Sharing is not ported: the web's glyph, drawn but not offered.
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.barButton}>
             <Share2 size={14} strokeWidth={2} color={color} />
-          </BarButton>
+          </View>
         )}
       </View>
     </View>

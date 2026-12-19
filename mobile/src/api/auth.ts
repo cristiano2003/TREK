@@ -40,7 +40,19 @@ export async function resumeSession(email?: string): Promise<SessionUser | null>
   return user;
 }
 
+const LOGOUT_TIMEOUT_MS = 8000;
+
+/**
+ * Ends the session on the server first, as the web does, so a copy of the
+ * token anywhere else stops working too; then forgets it here, whether or not
+ * the server answered (best effort and bounded, so signing out never hangs).
+ */
 export async function signOut(): Promise<void> {
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), LOGOUT_TIMEOUT_MS);
+  await api('POST', '/auth/logout', {}, deadline.signal)
+    .catch(() => undefined)
+    .finally(() => clearTimeout(timer));
   const email = await SecureStore.getItemAsync(LAST);
   if (email) await SecureStore.deleteItemAsync(keyOf(email));
   await SecureStore.deleteItemAsync(LAST);

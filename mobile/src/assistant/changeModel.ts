@@ -5,7 +5,7 @@ import { buildDayAfter, changedDays, type DayChange, type TimelineStop } from '@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { Translate } from '../i18n';
-import { LOCALE } from '../i18n';
+import { intlLocale } from '../i18n';
 import { useTripStore } from '../trip/tripStore';
 
 export function dayChangesOf(items: readonly ChangeItem[], excluded: ReadonlySet<string>): DayChange[] {
@@ -56,7 +56,7 @@ export function useWeekDays(tripId: number, pending: readonly ChangeItem[]): Wee
     if (byDay.size < WEEK_FROM_DAYS) return [];
     const weekdayOf = (date: string | null | undefined) =>
       date && /^\d{4}-\d{2}-\d{2}$/.test(date)
-        ? new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+        ? new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
         : null;
     return days.flatMap((day, index) => {
       const ids = byDay.get(day.id);

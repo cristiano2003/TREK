@@ -15,7 +15,9 @@ import { T } from '../ui/primitives';
 import { ChangeCard } from './ChangeCard';
 import { chatOf, useChatStore } from './chatStore';
 import { Markdown } from './Markdown';
+import { Remembered } from './Remembered';
 import { Shimmer } from './Shimmer';
+import { Sources } from './Sources';
 
 const STORED_ID = /^msg-\d+$/;
 
@@ -75,6 +77,8 @@ function Block({ tripId, block }: { tripId: number; block: MessageBlock }) {
   if (block.kind === 'text') return <Markdown text={block.text} />;
   if (block.kind === 'steps') return <ToolSteps tripId={tripId} steps={block.steps} />;
   if (block.kind === 'change') return <ChangeCard tripId={tripId} items={block.items} />;
+  if (block.kind === 'sources') return <Sources sources={block.sources} />;
+  if (block.kind === 'remembered') return <Remembered note={block.note} />;
   return null;
 }
 

@@ -12,7 +12,6 @@ export interface Call {
   path: string;
   headers: Record<string, string>;
   body: unknown;
-  /** Whether the request asked to send and keep cookies (the fetch default, 'include', when unset). */
   credentials: RequestCredentials;
 }
 

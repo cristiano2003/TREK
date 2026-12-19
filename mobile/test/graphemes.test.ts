@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { graphemes } from '../src/ui/graphemes';
 
-/** ICU's clusters, as WebKit cuts them: Node has Intl.Segmenter, the phone's Hermes does not. */
 const icu = (text: string) => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
 
 const CORPUS = [

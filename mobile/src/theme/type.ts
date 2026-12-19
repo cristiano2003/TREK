@@ -26,7 +26,6 @@ const BASELINE_PX: Readonly<Record<string, number>> = {
   'Geist:12:16.8': 1,
   'Geist:12:12': 3,
   'Geist:10.5:10.5': 1,
-  // The day plan's (measured against its web baseline, src/plan and src/screens/TripScreen.tsx).
   'Poppins:12:14.4': 3,
   'Poppins:18:27': -1,
   'Poppins:12:18': -1,
@@ -54,7 +53,6 @@ const lineFont =
 
 export const font = lineFont(BASELINE_PX);
 
-/** `font`, with the glyphs moved by `px` device pixels where a style's table entry does not hold in a given layout. */
 export const fontShifted = (size: number, lineHeight: number, weight: Weight, face: Face, px: number): TextStyle => ({
   ...font(size, lineHeight, weight, face),
   transform: [{ translateY: px / DEVICE_SCALE }],

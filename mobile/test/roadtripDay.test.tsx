@@ -7,7 +7,6 @@ import { fushimi, gion, kyotoDays, kyotoRoutes, nishiki, place, stop, tripAddon 
 
 type Location = { lat: number; lon: number };
 
-/** Every place the relay was asked to route through, in the order it was asked. */
 const routed = (server: Awaited<ReturnType<typeof launchApp>>['server']) =>
   server.to('POST /routing/valhalla/route').flatMap((c) => (c.body as { locations: Location[] }).locations.map((l) => [l.lat, l.lon]));
 
@@ -59,14 +58,12 @@ describe("the day plan reads the road trip as the web's planner does", () => {
   });
 
   it('ends the route at a tour that has no line yet, with the tours addon on for the trip', async () => {
-    // A place no other test routes through, so no route of an earlier test answers from the cache.
     const path = place(120, "Philosopher's Path", 35.0266, 135.7948, 'Sakyo Ward', '14:00');
     const tour = stop(6, 29, 1, path, { tour_place_id: path.id });
     const { server } = await openPlan({
       ...kyotoRoutes({}, kyotoDays([stop(1, 29, 0, fushimi), tour, stop(3, 29, 2, gion)]), [fushimi, path, gion]),
       [`GET /trips/${TRIP_ID}/addons`]: { tripId: TRIP_ID, addons: [tripAddon('tours', true, false)] },
     });
-    // The drive reaches where the tour starts; where it ends, and so the way on, is not known yet.
     expect(routed(server)).toEqual([
       [fushimi.lat, fushimi.lng],
       [path.lat, path.lng],

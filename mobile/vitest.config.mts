@@ -9,7 +9,6 @@ const harness = (file: string) => path.resolve(here, 'test/harness', file);
 
 const clientSrc = path.resolve(here, '../client/src');
 
-/** The web modules metro.config.js sends to src/web-shims, sent there here too, so tests run the same chain. */
 function webShims(): Plugin {
   const table: Record<string, string> = shims;
   return {

@@ -6,7 +6,6 @@ import { TYPE } from '../theme/type';
 import { useTheme } from '../theme/theme';
 import { T } from '../ui/primitives';
 
-/** What the model noted for the trip (the web's AssistantRemembered). */
 export function Remembered({ note }: { note: string }) {
   const theme = useTheme();
   return (
@@ -16,7 +15,6 @@ export function Remembered({ note }: { note: string }) {
         <T style={[TYPE.caption(600), { color: theme.content.secondary }]}>{t('assistant.memory.kept')}</T>{' '}
         <T style={{ color: theme.content.muted }}>{note}</T>
       </T>
-      {/* Editing the trip's notes is not ported: the web's glyph, drawn but not offered. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.edit}>
         <Pencil size={12} strokeWidth={2} color={theme.content.faint} />
       </View>

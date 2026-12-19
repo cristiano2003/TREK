@@ -41,7 +41,6 @@ export const View = React.forwardRef<HTMLDivElement, Props>((p, ref) => (
   </div>
 ));
 
-/** A text's span, laid out as React Native would report it: one width per line. */
 export type LaidOutSpan = HTMLSpanElement & { layOut: (lineWidths: number[]) => void };
 
 export const Text = (p: Props) => (

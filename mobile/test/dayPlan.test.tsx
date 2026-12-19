@@ -14,7 +14,7 @@ const openPlan = async (settings?: Record<string, unknown>) => {
 describe('the day plan (Travel view)', () => {
   it("shows the day's stops, the next one, and the legs between them, routed as the web routes them", async () => {
     const { server } = await openPlan();
-    expect(screen.getAllByText('Fushimi Inari Taisha')).toHaveLength(2); // Up next, and the first row
+    expect(screen.getAllByText('Fushimi Inari Taisha')).toHaveLength(2);
     expect(screen.getByText('Nishiki Market')).toBeTruthy();
     expect(screen.getByText('Hanamikoji-dori, Higashiyama Ward')).toBeTruthy();
     expect(screen.getByText('11 min')).toBeTruthy();
@@ -23,7 +23,6 @@ describe('the day plan (Travel view)', () => {
     expect(screen.getByText('1.6 km')).toBeTruthy();
     expect(screen.getByText('21°')).toBeTruthy();
     expect(screen.getByText('Day 1')).toBeTruthy();
-    // The relay was asked once for the day's three stops, with this account's token and no cookie.
     const [relay, ...more] = server.to('POST /routing/valhalla/route');
     expect(more).toHaveLength(0);
     expect((relay!.body as { locations: unknown[] }).locations).toHaveLength(3);
@@ -50,7 +49,6 @@ describe('the day plan (Travel view)', () => {
     await openPlan();
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
     expect(names).toEqual(['Fri 11', 'Sat 12', 'Sun 13', 'Back', 'More']);
-    // Plan, Places, the map, the day picker and the other sections are drawn but hidden from VoiceOver.
     for (const word of ['Plan', 'Places']) expect(screen.getByText(word).closest('[aria-hidden="true"]')).toBeTruthy();
   });
 

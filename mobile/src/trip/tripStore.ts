@@ -8,7 +8,6 @@ import { trekApi } from '../api/trek';
 import { canDo } from './permissions';
 
 export type AssignmentsMap = Record<string, Assignment[]>;
-/** The notes of each day, by day id, as the web's tripStore keeps them (`day.notes_items`). */
 export type DayNotesMap = Record<string, DayNote[]>;
 
 interface TripState {
@@ -22,13 +21,9 @@ interface TripState {
   accommodations: Accommodation[];
   selectedDayId: number | null;
   canEditPlaces: boolean;
-  /** Whether the instance looks up photos for places without one (app-config `places_photos_enabled`). */
   placesPhotos: boolean;
-  /** Which addons apply to this trip, as the web's planner reads them (usePlannerAddons): they decide its sections. */
   enabledAddons: Record<string, boolean>;
-  /** This account's driving settings for the trip, read while the road trip addon is on (useLoadRoadtripSettings). */
   roadtripPreferences: RoadtripPreferences;
-  /** The road trip's vias by day, read while its addon is on (useRoadtripVias): the roads the days drive. */
   roadtripVias: Record<number, RoadtripVia[]>;
   load: (tripId: number) => Promise<void>;
   refresh: () => Promise<void>;
@@ -69,15 +64,12 @@ export const useTripStore = create<TripState>((set, get) => ({
       trekApi.days(tripId),
       trekApi.places(tripId),
       trekApi.categories().catch(() => [] as Category[]),
-      // The plan draws without its bookings rather than not at all, as the web's planner loads them apart.
       trekApi.reservations(tripId).catch(() => [] as Reservation[]),
       trekApi.accommodations(tripId).catch(() => [] as Accommodation[]),
-      // An unreadable list is an unknown one: the planner then guesses the core sections.
       trekApi.instanceAddons().then(
         (addons) => ({ addons, known: true }),
         () => ({ addons: [], known: false })
       ),
-      // Unreadable, every addon follows the instance, as on the web.
       trekApi.tripAddons(tripId).catch(() => []),
       trekApi.me(),
       trekApi.appConfig(),
@@ -86,12 +78,8 @@ export const useTripStore = create<TripState>((set, get) => ({
     const previous = get().trip?.id === tripId ? get() : EMPTY;
     const [roadtripPreferences, roadtripVias] = enabledAddons.roadtrip
       ? await Promise.all([
-          // Unread, the settings are the defaults, as the web's store has them before they answer.
           trekApi.roadtripPreferences(tripId).catch(() => previous.roadtripPreferences),
           trekApi.roadtripVias(tripId).then(viasByDay, (err: unknown) =>
-            // A 404 (the addon off for the instance) or 403 means there are none. Anything
-            // else keeps the list on screen, as the web does: emptying it would re-route the
-            // day along roads the traveller steered away from.
             err instanceof HttpError && (err.status === 404 || err.status === 403) ? {} : previous.roadtripVias
           ),
         ])

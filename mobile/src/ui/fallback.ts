@@ -24,10 +24,8 @@ function holds(face: string, cp: number): boolean {
   return false;
 }
 
-/** A run of text and the face that draws it: a bundled family, or null for the system's. */
 export type Run = { text: string; family: string | null };
 
-/** Whether `face` holds every character of a cluster. */
 function holdsAll(face: string, cluster: string): boolean {
   for (const ch of cluster) if (!holds(face, ch.codePointAt(0) ?? 0)) return false;
   return true;

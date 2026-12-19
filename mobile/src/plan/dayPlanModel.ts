@@ -25,7 +25,6 @@ import { dayWeatherAnchor } from '@trek/web/utils/dayWeather';
 
 import type { AssignmentsMap, DayNotesMap } from '../trip/tripStore';
 
-/** The trip as the store holds it. */
 export interface StoredTrip {
   days: Day[];
   assignments: AssignmentsMap;
@@ -37,18 +36,11 @@ export interface StoredTrip {
   roadtripPreferences: RoadtripPreferences;
 }
 
-/** What the day plan is drawn from: the trip as the web's planner hands it to the phone timeline. */
 export interface PlanTrip extends StoredTrip {
   toursEnabled: boolean;
-  /** Whether the road trip's service stops stay out of the days (the traveller's driving setting). */
   hideServiceStops: boolean;
 }
 
-/**
- * The stored trip as useTripPlanner derives the planner's day lists and places from
- * it on a phone, where road trip mode is never on: a stay's own stop and, when the
- * traveller says so, the service stops left out. The routing reads the stored trip.
- */
 export function plannerTripOf(stored: StoredTrip): PlanTrip {
   const hideServiceStops = stored.roadtripPreferences.roadtrip_service_stops_in_days === false;
   return {
@@ -60,10 +52,8 @@ export function plannerTripOf(stored: StoredTrip): PlanTrip {
   };
 }
 
-/** One day of the Travel view, everything the web's useMPlanTimeline derives for it (mode 'go'). */
 export interface DayPlan {
   day: Day;
-  /** "Day 1", or the day's own title, as the pill and the day sheet name it. */
   dayLabel: string;
   rows: PlanRow[];
   hotelLegs: HotelLegs;
@@ -71,18 +61,10 @@ export interface DayPlan {
   /** The number each stop carries on the map (#2584). */
   stopNumbers: Map<number, number>;
   upNext: UpNext | null;
-  /** Where the forecast is for: the first located stop, else the morning's hotel. */
   weatherAnchor: { lat: number; lng: number; name: string | null } | null;
-  /** Whether the day can be handed to a maps app, which is when the web shows its Maps button. */
   canOpenMaps: boolean;
 }
 
-/**
- * Derives one day of the plan with the web's own models, as useMPlanTimeline does:
- * the merged rows, the legs slotted under the rows they leave, the hotel bookends,
- * the up-next pick and the weather's anchor. `legs` are the day's routed segments
- * (routeDayRuns); until they arrive the rows stand without connectors.
- */
 export function dayPlanOf(
   trip: PlanTrip,
   dayId: number,

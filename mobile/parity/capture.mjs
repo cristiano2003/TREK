@@ -13,7 +13,6 @@ const trip = arg('trip');
 const scheme = arg('scheme', 'light');
 const out = path.resolve(arg('out'));
 const timeout = Number(arg('timeout', 20)) * 1000;
-/** Which screen of the trip: the assistant (the default, as every baseline before the day plan was taken) or the day plan. */
 const screen = arg('screen', 'assistant');
 if (!['web', 'native'].includes(mode) || !trip || !out || !['assistant', 'plan'].includes(screen))
   throw new Error('usage: --mode web|native --trip <id> --out <file> [--screen assistant|plan]');

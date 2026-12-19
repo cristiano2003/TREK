@@ -24,7 +24,6 @@ const TYPE_PLAN = {
   empty: font(13, 19.5, 500, 'Geist'),
 };
 
-/** Hidden from VoiceOver and not pressable: a control whose feature this app does not have (see IconGlyph). */
 const INERT = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
 /** PlaceRow's sub line for a stop with bookings: the first one's status and code (#2201). */
@@ -39,7 +38,6 @@ function bookingLineOf(linked: Reservation[]): string | null {
   return parts.filter(Boolean).join(' · ');
 }
 
-/** UpNextCard: the next stop of the day, its time, name and address, and the round arrow (the place sheet is not ported). */
 function UpNextCard({ plan, clock }: { plan: DayPlan; clock: RowClock }) {
   const theme = useTheme();
   const upNext = plan.upNext;
@@ -89,7 +87,6 @@ function UpNextCard({ plan, clock }: { plan: DayPlan; clock: RowClock }) {
   );
 }
 
-/** fmtTransitDuration (components/Planner/transitDisplay.tsx, which reads the window to size itself), for a countdown in minutes. */
 function countdownText(minutes: number): string {
   if (minutes < 60) return t('transit.min', { count: minutes });
   const h = Math.floor(minutes / 60);
@@ -97,13 +94,11 @@ function countdownText(minutes: number): string {
   return m > 0 ? `${h} h ${m} min` : `${h} h`;
 }
 
-/** The stay chip's name for VoiceOver (MPlanTimeline's stayLabel): the icon alone tells check-out from check-in. */
 function stayLabel(chip: HotelChip): string {
   const kind = chip.variant === 'checkin' ? t('day.checkIn') : chip.variant === 'checkout' ? t('day.checkOut') : t('mobileTrip.stay');
   return `${kind} · ${chip.name}${chip.time ? ` · ${chip.time.slice(0, 5)}` : ''}`;
 }
 
-/** HotelChipIcon: green in, red out, a bed for the nights between. */
 function StayIcon({ variant }: { variant: HotelChip['variant'] }) {
   const theme = useTheme();
   if (variant === 'checkout') return <LogOut size={12} strokeWidth={2.2} color={theme.m.stDanger} />;
@@ -111,18 +106,12 @@ function StayIcon({ variant }: { variant: HotelChip['variant'] }) {
   return <BedDouble size={12} strokeWidth={2.2} color={theme.m.muted} />;
 }
 
-/**
- * TimelineHeader: the day pill, the day's stay chips, the forecast and the Maps
- * button. The day sheet, the stay's sheet and the maps apps are not ported, so the
- * stay chips are read, not pressed.
- */
 function TimelineHeader({ plan, view }: { plan: DayPlan; view: DayPlanView }) {
   const theme = useTheme();
   const WeatherIcon = weatherIconFor(view.weatherMain);
   const chip = [styles.dayChip, { backgroundColor: theme.m.ic }];
   return (
     <View style={[styles.header, { borderBottomColor: theme.m.rowbr }]}>
-      {/* The web's strip scrolls rather than cut a stay's name. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripRow}>
         <View {...INERT} style={[chip, styles.dayChipLabelled]}>
           <CalendarDays size={16} strokeWidth={2} color={theme.m.muted} />
@@ -192,10 +181,6 @@ function Row({ row, plan, clock, photosEnabled }: { row: PlanRow; plan: DayPlan;
   }
 }
 
-/**
- * One day of the Travel view (MPlanTimeline's PlanDayPage in go mode): the UP NEXT
- * card, then the frosted card with the day's header and its rows.
- */
 export function DayTimeline({ view }: { view: DayPlanView }) {
   const theme = useTheme();
   const language = useLocale((s) => s.language);

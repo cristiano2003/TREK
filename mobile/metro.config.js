@@ -4,10 +4,7 @@
 // import from either folder resolves as if it were made from this app, so the
 // web client's React hoisted at the repo root never wins over the app's own,
 // and the web's `lucide-react` icons come from `lucide-react-native`, which
-// exports the same names. A few web modules that the imported ones reach are the
-// web's own plumbing (its settings store, its axios client, the routing relay, the
-// IndexedDB route cache); src/web-shims/redirects.json sends each of them, by its
-// resolved path under client/src, to the app's own version.
+// exports the same names.
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 

@@ -15,7 +15,6 @@ import { type Theme, useTheme } from '../theme/theme';
 import { T } from '../ui/primitives';
 import { PlaceAvatar } from './PlaceAvatar';
 
-/** How a row writes its times: the account's language and clock. */
 export interface RowClock {
   language: string;
   timeFormat: string;
@@ -24,7 +23,6 @@ export interface RowClock {
 const fmtTime = (time: string | null | undefined, clock: RowClock): string =>
   time ? formatTime(time.slice(0, 5), clock.language, clock.timeFormat) : '';
 
-/** The web's routeModeIcon (components/Planner/routeModes.ts), which lives beside a hook this app does not load. */
 function routeModeIcon(mode: string | null | undefined): LucideIcon {
   if (mode === 'walking') return Footprints;
   if (mode === 'cycling') return Bike;
@@ -42,7 +40,6 @@ const TYPE_ROW = {
   noteDetail: font(11.5, 16.1, 400, 'Geist'),
 };
 
-/** ITINERARY_TIME_CHIP: the time a row starts, in a small rounded box. */
 function TimeChip({ children, theme }: { children: string; theme: Theme }) {
   return (
     <View style={[styles.timeChip, { backgroundColor: theme.m.ic }]}>
@@ -53,7 +50,6 @@ function TimeChip({ children, theme }: { children: string; theme: Theme }) {
   );
 }
 
-/** The 30px ring a row's picture or icon sits in. */
 function AvatarRing({ children, style }: { children: ReactNode; style?: object }) {
   const theme = useTheme();
   return (
@@ -63,7 +59,6 @@ function AvatarRing({ children, style }: { children: ReactNode; style?: object }
   );
 }
 
-/** A stop of the day (MPlanTimelineRows PlaceRow, go mode): picture with its map number, name, time, address or booking, note. */
 export const PlaceRow = memo(function PlaceRow({
   assignment,
   stopNumber,
@@ -75,7 +70,6 @@ export const PlaceRow = memo(function PlaceRow({
   assignment: Assignment;
   stopNumber: number | undefined;
   fullPlace: Place | undefined;
-  /** The first linked booking's line ("Confirmed · #AB12"), which stands where the address would. */
   bookingLine: string | null;
   clock: RowClock;
   photosEnabled: boolean;
@@ -141,7 +135,6 @@ export const PlaceRow = memo(function PlaceRow({
   );
 });
 
-/** The drive or walk between two rows (ConnRow / TravelLine): its mode's icon, duration and distance on a pill across a rule. */
 export const ConnRow = memo(function ConnRow({ seg }: { seg: RouteSegment }) {
   const theme = useTheme();
   const Icon = routeModeIcon(seg.mode);
@@ -167,7 +160,6 @@ export const ConnRow = memo(function ConnRow({ seg }: { seg: RouteSegment }) {
   );
 });
 
-/** The leg from the morning's hotel or to the evening's (HotelConnRow): the leg, and the stay's name beside it. */
 export function HotelConnRow({ seg, name, placement }: { seg: RouteSegment; name: string; placement: 'top' | 'bottom' }) {
   const theme = useTheme();
   const hotel = (
@@ -187,13 +179,11 @@ export function HotelConnRow({ seg, name, placement }: { seg: RouteSegment; name
   );
 }
 
-/** `color-mix(in srgb, <hex> <share>, transparent)` for a note's colour, which is a hex the user picked. */
 function wash(hex: string, share: number): string {
   const n = Number.parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${share})`;
 }
 
-/** A note on the day (NoteRow, go mode): its icon, time, title and detail on the note's colour. */
 export function NoteRow({ note, clock }: { note: DayNote; clock: RowClock }) {
   const theme = useTheme();
   const Icon = getNoteIcon(note.icon) as LucideIcon;
@@ -222,7 +212,6 @@ export function NoteRow({ note, clock }: { note: DayNote; clock: RowClock }) {
   );
 }
 
-/** A booking on the day (TransportRow, go mode): its icon, title, time and the line under it. */
 export function TransportRow({ res, dayId, clock }: { res: TransportEntry; dayId: number; clock: RowClock }) {
   const theme = useTheme();
   const Icon = ((RES_ICONS as Record<string, LucideIcon>)[res.type] ?? Ticket) as LucideIcon;

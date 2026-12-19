@@ -8,7 +8,6 @@ import { TREK_ORIGIN } from '../config';
 
 type AvatarPlace = Pick<Place, 'id' | 'name' | 'image_url' | 'google_place_id' | 'osm_id' | 'lat' | 'lng'>;
 
-/** The photo each place resolves to, asked once per run: the web's photoService cache, without its canvas thumbnail. */
 const photos = new Map<string, Promise<string | null>>();
 
 function photoOf(place: AvatarPlace): Promise<string | null> {
@@ -28,15 +27,9 @@ function photoOf(place: AvatarPlace): Promise<string | null> {
   return found;
 }
 
-/** A photo the server proxies is under /api and needs the account's token; another host's is fetched as is. */
 const sourceOf = (url: string) =>
   url.startsWith('/') ? { uri: `${TREK_ORIGIN}${url}`, headers: authHeaders() } : { uri: url };
 
-/**
- * The round picture of a place (the web's components/shared/PlaceAvatar): its own
- * image, else the photo the server finds for it, else its category's icon on the
- * category's colour.
- */
 export const PlaceAvatar = memo(function PlaceAvatar({
   place,
   size,

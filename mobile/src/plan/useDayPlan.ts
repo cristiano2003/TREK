@@ -11,23 +11,15 @@ import { useSettings } from '../settings';
 import { useTripStore } from '../trip/tripStore';
 import { type DayPlan, dayPlanOf, plannerTripOf } from './dayPlanModel';
 
-/** The road profile the web's planner routes in until a day or a leg says otherwise (usePlannerMapView). */
 const ROUTE_PROFILE = 'driving';
-/** The up-next countdown is re-evaluated this often, as on the web. */
 const NOW_TICK_MS = 30_000;
 
 export interface DayPlanView {
   plan: DayPlan | null;
-  /** Today's forecast in the account's unit, once it has answered. */
   weatherTemp: number | null;
   weatherMain: string | undefined;
 }
 
-/**
- * The selected day of the open trip, as the web's useMPlanTimeline builds it for the
- * Travel view: its rows and up-next card from the store, its travel legs routed by
- * the web's own route modules (cancelled when the day changes), its forecast.
- */
 export function useDayPlan(dayId: number | null): DayPlanView {
   const trip = useTripStore(
     useShallow((s) => ({
@@ -58,7 +50,6 @@ export function useDayPlan(dayId: number | null): DayPlanView {
   useEffect(() => {
     if (dayId == null) return;
     const controller = new AbortController();
-    // As useRouteCalculation routes it: the stored trip, the service stops as the traveller keeps them.
     const runs = dayRouteRuns(dayId, {
       days: trip.days,
       assignments: trip.assignments,
@@ -80,7 +71,6 @@ export function useDayPlan(dayId: number | null): DayPlanView {
       signal: controller.signal,
     }).then(
       (result) => setRouted({ dayId, legs: result.legs }),
-      // An abort belongs to the day left behind; any other failure leaves the rows without legs.
       () => controller.signal.aborted || setRouted({ dayId, legs: [] })
     );
     return () => controller.abort();
@@ -93,10 +83,8 @@ export function useDayPlan(dayId: number | null): DayPlanView {
         ? null
         : dayPlanOf(planner, dayId, legs, now, {
             optimizeFromAccommodation,
-            // MDaySheet's label, which the pill shares.
             dayLabel: (day, index) => day.title || t('planner.dayN', { n: day.day_number || index + 1 }),
           }),
-    // `language` redraws the label in a new language.
     [planner, dayId, legs, now, optimizeFromAccommodation, language]
   );
 
@@ -112,7 +100,6 @@ export function useDayPlan(dayId: number | null): DayPlanView {
       () => controller.signal.aborted || setWeather({ key: weatherKey, result: null })
     );
     return () => controller.abort();
-    // The key names everything the request reads.
   }, [weatherKey]);
   const forecast = weather && weather.key === weatherKey ? weather.result : null;
 

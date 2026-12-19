@@ -36,7 +36,6 @@ export async function resumeSession(email?: string): Promise<SessionUser | null>
   const who = email ?? (await SecureStore.getItemAsync(LAST));
   const kept = who ? await SecureStore.getItemAsync(keyOf(who)) : null;
   const answered = kept ? await stillValid(kept) : null;
-  // The token kept for this account must still speak for it, or it is signed in afresh.
   const user = answered && who && answered.email.toLowerCase() === who.toLowerCase() ? answered : null;
   if (user && who) await SecureStore.setItemAsync(LAST, who);
   return user;

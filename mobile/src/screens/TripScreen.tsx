@@ -23,10 +23,8 @@ const TYPE_SHELL = {
   menuRow: font(14, 21, 600),
 };
 
-/** Hidden from VoiceOver and not pressable: a control whose feature this app does not have (see IconGlyph). */
 const INERT = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
-/** The day chip's label, as MTripShell's dayChipLabel writes it: "Fri 11", else "Day 3". */
 function dayChipLabel(date: string | null | undefined, language: string, fallback: string): string {
   if (date) {
     const day = new Date(`${date.slice(0, 10)}T00:00:00`);
@@ -37,7 +35,6 @@ function dayChipLabel(date: string | null | undefined, language: string, fallbac
   return fallback;
 }
 
-/** The dock's sections for the trip's addons, as useTripPlanner builds TRIP_TABS on a phone. */
 function enabledTabIds(addons: Record<string, boolean>): Set<string> {
   return new Set([
     'plan',
@@ -58,7 +55,6 @@ const TAB_LABEL_KEYS: Record<string, string> = {
   finanzplan: 'trip.tabs.budget',
 };
 
-/** A round glass button of the top controls (MIconBtn, glass). */
 function GlassRound({ children, label, onPress }: { children: React.ReactNode; label?: string; onPress?: () => void }) {
   const theme = useTheme();
   const style = [styles.round, { borderColor: theme.m.gbr, backgroundColor: theme.m.glass }];
@@ -76,7 +72,6 @@ function GlassRound({ children, label, onPress }: { children: React.ReactNode; l
   );
 }
 
-/** MTripShell's day chips: one per day, the selected one filled, today's ringed. Only choosing a day is ported. */
 function DayChips({ dayId, onSelect }: { dayId: number | null; onSelect: (dayId: number) => void }) {
   const theme = useTheme();
   const days = useTripStore((s) => s.days);
@@ -137,7 +132,6 @@ function DayChips({ dayId, onSelect }: { dayId: number | null; onSelect: (dayId:
   );
 }
 
-/** The More sheet (MMehrSheet) with what this app has of it: the assistant. */
 function MoreSheet({ onClose, onAssistant }: { onClose: () => void; onAssistant: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -180,11 +174,6 @@ function MoreSheet({ onClose, onAssistant }: { onClose: () => void; onAssistant:
   );
 }
 
-/**
- * The trip on a phone (MTripShell) in its Travel view: the top controls, the day
- * chips, the selected day's plan and the dock. Back, the day chips and More are
- * live; the other controls are drawn as the web draws them and do nothing.
- */
 export function TripScreen({ onBack, onAssistant }: { onBack: () => void; onAssistant: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -294,7 +283,6 @@ const styles = StyleSheet.create({
   segmentItem: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
   chipsRow: { flexDirection: 'row', gap: 6 },
   chipsGlass: { flex: 1, minWidth: 0, borderRadius: 999, borderWidth: 1, padding: 3 },
-  // The rail scrolls on the web, so it clips the active pill's shadow to its own round box.
   rail: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 30, borderRadius: 999, overflow: 'hidden' },
   pill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 999 },
   chip: {

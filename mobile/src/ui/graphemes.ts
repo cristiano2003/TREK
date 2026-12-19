@@ -22,14 +22,11 @@ const REGIONAL_INDICATOR = /\p{Regional_Indicator}/u;
 // A format character that extends (the joiners, an emoji tag's letters) is not a control.
 const isControl = (ch: string, cp: number) => cp !== ZWJ && CONTROL.test(ch) && !EXTEND.test(ch);
 
-/** `text` cut into its grapheme clusters. */
 export function graphemes(text: string): string[] {
   const clusters: string[] = [];
   let cluster = '';
   let prev: { ch: string; cp: number } | null = null;
-  // Regional indicators in a row up to here: a flag is a pair.
   let indicators = 0;
-  // Whether what precedes is an emoji, its extenders, then a joiner (GB11).
   let pictographic = false;
   let joined = false;
   for (const ch of text) {

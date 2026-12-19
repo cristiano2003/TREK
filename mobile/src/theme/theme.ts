@@ -6,7 +6,6 @@ import { CSS_VARS, TAILWIND, WEB_COLORS } from './cssVars.gen';
 
 type Scheme = keyof typeof CSS_VARS;
 
-/** `color-mix(in srgb, <color> <share>, transparent)`: the colour at `share` of its alpha. */
 function fade(color: string, share: number): string {
   const [r, g, b, a = 1] = color.match(/[\d.]+/g)!.map(Number);
   return `rgba(${r}, ${g}, ${b}, ${+(a * share).toFixed(4)})`;
@@ -76,9 +75,7 @@ function buildTheme(scheme: Scheme) {
       dropdown: raw('--shadow-dropdown'),
       sm: TAILWIND.boxShadow.sm,
       md: TAILWIND.boxShadow.md,
-      /** mobile.css `.m-glass-elevated`: a stop's avatar, a leg's pill. */
       elevated: `0 0 7px ${fade(v('--m-dim'), 0.12)}, 0 3px 8px -4px ${fade(v('--m-dim'), 0.22)}`,
-      /** mobile.css `.m-labelled-dock`. */
       dock: `0 8px 26px -18px ${v('--m-dim')}`,
     },
     tint: { neutral: web.neutralTint, done: web.doneTint },

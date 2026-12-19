@@ -10,11 +10,9 @@ const chips = (urls: string[]) => {
   return screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'));
 };
 
-/** A source chip names its page's host as Safari's URL parser reads it, without "www.". */
 describe("a source chip's host", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // The URL Expo installs on Hermes (expo/src/winter), which the phone runs with.
   it.each([
     ['the URL the phone runs with', ExpoURL],
     ["Node's URL", globalThis.URL],

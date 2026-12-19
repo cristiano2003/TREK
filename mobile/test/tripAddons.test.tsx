@@ -4,7 +4,6 @@ import { launchApp } from './harness/app';
 import { TRIP_ID } from './harness/fakeTrek';
 import { tripAddon as addon } from './harness/kyoto';
 
-/** The sections the dock seats, by the icon each draws (lucide's class names the icon). */
 function dockIcons(): string[] {
   const dock = document.querySelector('[aria-label="Navigation"]');
   return [...(dock?.querySelectorAll('svg') ?? [])].map((svg) => (svg.getAttribute('class') ?? '').split(' ')[1] ?? '');

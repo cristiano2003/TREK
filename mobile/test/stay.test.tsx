@@ -18,7 +18,6 @@ const stay = {
   place_lat: hotel.lat,
   place_lng: hotel.lng,
 };
-/** The stop booking the stay put on its first night, as the server stores it. */
 const booked = stop(7, 29, 3, hotel, { accommodation_id: stay.id });
 
 const openPlan = async () => {

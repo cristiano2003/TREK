@@ -4,7 +4,6 @@ import fs from 'node:fs';
 
 const port = Number(process.env.FAKE_LLM_PORT ?? 3199);
 const logFile = process.env.FAKE_LLM_LOG;
-/** With a pause (ms), text goes out a word at a time, as a real model streams it; without, in one chunk. */
 const wordPause = Number(process.env.FAKE_LLM_WORD_MS ?? 0);
 
 async function sse(res, chunks) {
@@ -37,7 +36,6 @@ function tripCard(body) {
   return { days, cats };
 }
 
-/** Long paragraphs with links, for a message that asks for one: the reply a real model writes after a web search. */
 const LONG_ANSWER = [
   'Done — the full loop is planned on the trip\'s three days, with start and end times on every stop and driving as the day\'s travel mode so the day routes draw as one ride.',
   'Day 1: the city → the pass → the weaving village → lunch and fuel → the old quarter, night in town. Day 2: the flag tower → the old mansion → the high pass → the river boat → the valley, night 2. Day 3: the valley → the forest village (lunch and a swim) → back to the city by evening. The route and stop order come from the loop guides ([daumoc.com](https://daumoc.com), [thehagiangloop.com](https://thehagiangloop.com)).',

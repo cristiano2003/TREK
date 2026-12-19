@@ -13,10 +13,8 @@ function textOf(node: ReactNode): string {
   return '';
 }
 
-/** The family a nested text draws in when it names none: its parent's. */
 const FamilyContext = createContext<string | null>(null);
 
-/** Each string child cut into the runs the web's font stack draws it in (see fallback.ts). */
 function withFallback(children: ReactNode, family: string | null, weight: TextStyle['fontWeight']): ReactNode {
   if (!family) return children;
   return Children.map(children, (child) => {
@@ -35,7 +33,6 @@ function withFallback(children: ReactNode, family: string | null, weight: TextSt
   });
 }
 
-/** `Poppins-600` → '600': the weight the system face takes where the bundled one has no glyph. */
 const weightOf = (family: string | null): TextStyle['fontWeight'] =>
   (family?.split('-')[1] as TextStyle['fontWeight'] | undefined) ?? '400';
 
@@ -69,9 +66,6 @@ export function T({
     num(flat.paddingTop ?? flat.paddingVertical ?? flat.padding) + num(flat.paddingBottom ?? flat.paddingVertical ?? flat.padding);
   const [lines, setLines] = useState(numberOfLines === 1 ? 1 : 0);
   const [width, setWidth] = useState<number | null>(null);
-  // The box is held to what the last layout measured, and a held box lays its
-  // text out inside itself: new words (a streamed answer, a longer label) would
-  // keep the old size for good. New words let the text measure itself again.
   const words = textOf(rest.children);
   const [measured, setMeasured] = useState(words);
   if (measured !== words) {

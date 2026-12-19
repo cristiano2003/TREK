@@ -19,14 +19,12 @@ import { useTheme } from './theme/theme';
 import { useTripStore } from './trip/tripStore';
 import { T } from './ui/primitives';
 
-/** Which screen of a trip: its day plan, or its assistant. */
 export type TripView = 'plan' | 'assistant';
 
 export interface Launch {
   email: string;
   password: string;
   tripId: number | null;
-  /** The screen a launched trip opens on; the assistant unless the link asks for the plan. */
   screen?: TripView;
 }
 
@@ -148,11 +146,6 @@ function TripList({ onOpen, onSignOut }: { onOpen: (tripId: number) => void; onS
 
 type Load = 'loading' | 'ready' | 'failed';
 
-/**
- * An open trip: its day plan, and the assistant the plan's More sheet opens. The
- * trip loads once; the assistant's thread loads when it is first shown. Leaving the
- * assistant comes back to the plan.
- */
 function TripHost({ tripId, initial, onExit }: { tripId: number; initial: TripView; onExit: () => void }) {
   const theme = useTheme();
   const [view, setView] = useState<TripView>(initial);

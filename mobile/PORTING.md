@@ -24,6 +24,21 @@ client is not strict-clean. Contracts and strings come from `@trek/shared`.
 | `components/Planner/today.ts` | `findFocusDayId`: the day a trip opens on, as `useMTripDayResume.ts` picks it |
 | `components/Assistant/providerCatalog.ts` | `providerLabel`: the provider the privacy note and the error line name |
 | `i18n/resolveTemplate.ts` | resolving a key in `@trek/shared/i18n/en` |
+| `mobile/screens/trip/plan/planTimelineModel.ts` | the day plan's rows, connectors, hotel legs and chips, the up-next pick |
+| `components/Map/dayRouteLegs.ts` | the day's routed legs (`dayRouteRuns`, `routeDayRuns`), through the web's whole routing chain (`RouteCalculator`, Valhalla relay, OSRM) |
+| `utils/dayMerge.ts`, `utils/dayOrder.ts`, `utils/dayWeather.ts`, `utils/dayNoteTime.ts`, `utils/formatters.ts` | the merged day, the hotel bookends, the forecast's anchor, times |
+| `components/Planner/stopNumbers.ts`, `dayRoute.ts` (`dayExportStops`), `dayDetailModel.ts` (`toDisplayTemp`), `DayPlanSidebar.constants.ts` | stop numbers, whether the day has a Maps hand-off, the temperature, row icons |
+| `components/Weather/weatherIcons.ts`, `components/shared/categoryIcons.ts`, `mobile/screens/trip/dockTabs.ts` | the forecast's icon, a place's fallback icon, the dock's sections |
+
+### Web plumbing the imported modules reach (`src/web-shims/`)
+
+The routing chain ends in four web modules this app cannot run: the settings store
+(localStorage, the browser's language), the axios client, the routing relay's cookie
+request and the IndexedDB route cache. `src/web-shims/redirects.json` names them;
+`metro.config.js` and `vitest.config.mts` send every import of one of them, by its
+resolved path under `client/src`, to the app's version beside it, typed against the
+web module so a change there fails `tsc`. The settings shim reads `src/settings.ts`,
+which holds the account's whole settings object over the web's defaults.
 
 ## Ported (the web version renders DOM)
 
@@ -47,6 +62,9 @@ classes. The behaviour follows the source; only the rendering differs.
 | `src/assistant/useSuggestions.ts` | the context half of `AssistantWelcome.tsx` (day focus, suggestions) |
 | `src/trip/permissions.ts` | the trip half of `can()` in `store/permissionsStore.ts` (owner or member), over `evaluatePermission` from `@trek/shared`; the levels come from `/auth/app-config` |
 | `src/settings.ts`, `src/i18n.ts` | the account's `dark_mode` as `theme/applyAppearance.ts` resolves it, and its `language` as `i18n/TranslationContext.tsx` loads it (one catalogue from `@trek/shared/i18n/<language>`, English as the fallback) |
+| `src/screens/TripScreen.tsx` | `mobile/screens/trip/MTripShell.tsx` in the plan tab's Travel view: the top controls, the day chips, the dock, and `sheets/MMehrSheet.tsx` with its assistant row |
+| `src/plan/Timeline.tsx`, `src/plan/Rows.tsx`, `src/plan/PlaceAvatar.tsx` | `plan/MPlanTimeline.tsx` in go mode (`UpNextCard`, `TimelineHeader`), `plan/MPlanTimelineRows.tsx` (place, connector, hotel leg, note, booking rows), `components/shared/PlaceAvatar.tsx` (no canvas thumbnail: the photo is drawn as it comes) |
+| `src/plan/useDayPlan.ts`, `src/plan/dayPlanModel.ts` | `plan/useMPlanTimeline.ts`, the parts the Travel view reads |
 | `src/screens/AssistantScreen.tsx` | `components/Assistant/AssistantHeader.tsx` in its phone form, the screen frame of `MAssistantScreen.tsx` |
 | `src/ui/Mascot.tsx` | the chat pose of `client/src/mobile/components/MDancingTrek.tsx` (one still frame; the mark's path is extracted by the token script) |
 
@@ -74,4 +92,4 @@ Nothing in the components is a hex literal.
   its text out inside itself, so a streamed answer would otherwise keep its
   first line.
 - `src/polyfills.ts`: `Intl.PluralRules` for Hermes, from make-plural's CLDR cardinal rules for every language (`test/plurals.test.ts` holds it to ICU's answers for each language TREK has).
-- `src/ui/primitives.tsx` (`IconGlyph`): the web's icon for a control whose feature is not ported (the map pins, the attachment clip, share): drawn as the web draws it, but not pressable and hidden from VoiceOver.
+- `src/ui/primitives.tsx` (`IconGlyph`): the web's icon for a control whose feature is not ported (the map pins, the attachment clip, share): drawn as the web draws it, but not pressable and hidden from VoiceOver. The day plan does the same for Plan, Places, the map and day-picker buttons, the day pill, the Maps button, the up-next arrow and the dock's other sections.

@@ -11,6 +11,7 @@ import { trekApi } from './api/trek';
 import { useChatStore } from './assistant/chatStore';
 import { t, useLocale } from './i18n';
 import { AssistantScreen } from './screens/AssistantScreen';
+import { TripScreen } from './screens/TripScreen';
 import { loadSettings, resetSettings } from './settings';
 import { FONT_FILES } from './theme/fonts';
 import { TYPE } from './theme/type';
@@ -18,13 +19,22 @@ import { useTheme } from './theme/theme';
 import { useTripStore } from './trip/tripStore';
 import { T } from './ui/primitives';
 
+/** Which screen of a trip: its day plan, or its assistant. */
+export type TripView = 'plan' | 'assistant';
+
 export interface Launch {
   email: string;
   password: string;
   tripId: number | null;
+  /** The screen a launched trip opens on; the assistant unless the link asks for the plan. */
+  screen?: TripView;
 }
 
-type Route = { name: 'boot' } | { name: 'login'; error: string | null } | { name: 'trips' } | { name: 'assistant'; tripId: number };
+type Route =
+  | { name: 'boot' }
+  | { name: 'login'; error: string | null }
+  | { name: 'trips' }
+  | { name: 'trip'; tripId: number; view: TripView };
 
 function Centered({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
@@ -136,30 +146,54 @@ function TripList({ onOpen, onSignOut }: { onOpen: (tripId: number) => void; onS
   );
 }
 
-function TripAssistant({ tripId, onClose }: { tripId: number; onClose: () => void }) {
+type Load = 'loading' | 'ready' | 'failed';
+
+/**
+ * An open trip: its day plan, and the assistant the plan's More sheet opens. The
+ * trip loads once; the assistant's thread loads when it is first shown. Leaving the
+ * assistant comes back to the plan.
+ */
+function TripHost({ tripId, initial, onExit }: { tripId: number; initial: TripView; onExit: () => void }) {
   const theme = useTheme();
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [view, setView] = useState<TripView>(initial);
+  const [trip, setTrip] = useState<Load>('loading');
+  const [thread, setThread] = useState<Load>('loading');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    setState('loading');
+    setTrip('loading');
     useTripStore.getState().clear();
-    const chat = useChatStore.getState();
-    void Promise.all([useTripStore.getState().load(tripId), chat.resume(tripId), chat.loadStatus()]).then(
-      () => alive && setState('ready'),
-      () => alive && setState('failed')
+    void Promise.all([useTripStore.getState().load(tripId), useChatStore.getState().loadStatus()]).then(
+      () => alive && setTrip('ready'),
+      () => alive && setTrip('failed')
     );
     return () => {
       alive = false;
     };
   }, [tripId, attempt]);
+  useEffect(() => {
+    if (view !== 'assistant') return;
+    let alive = true;
+    setThread('loading');
+    void useChatStore
+      .getState()
+      .resume(tripId)
+      .then(
+        () => alive && setThread('ready'),
+        () => alive && setThread('failed')
+      );
+    return () => {
+      alive = false;
+    };
+  }, [tripId, view, attempt]);
+  const state: Load = trip === 'failed' || (view === 'assistant' && thread === 'failed') ? 'failed' : trip === 'ready' && (view === 'plan' || thread === 'ready') ? 'ready' : 'loading';
   if (state === 'failed') {
     const action = [styles.action, { backgroundColor: theme.surface.card, borderColor: theme.edge.faint }];
     return (
       <Centered>
         <T style={[TYPE.body(), { color: theme.m.ink }]}>{t('assistant.error.generic')}</T>
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button" onPress={onClose} style={action}>
+          <Pressable accessibilityRole="button" onPress={onExit} style={action}>
             <T style={[TYPE.body(500), { color: theme.content.DEFAULT }]}>{t('common.back')}</T>
           </Pressable>
           <Pressable
@@ -174,7 +208,8 @@ function TripAssistant({ tripId, onClose }: { tripId: number; onClose: () => voi
     );
   }
   if (state === 'loading') return <Centered>{null}</Centered>;
-  return <AssistantScreen tripId={tripId} onClose={onClose} />;
+  if (view === 'assistant') return <AssistantScreen tripId={tripId} onClose={() => setView('plan')} />;
+  return <TripScreen onBack={onExit} onAssistant={() => setView('assistant')} />;
 }
 
 function Root({ launch }: { launch: Launch | null }) {
@@ -187,7 +222,7 @@ function Root({ launch }: { launch: Launch | null }) {
       try {
         if (!(await resumeSession(launch.email))) await signIn(launch.email, launch.password);
         await loadSettings();
-        setRoute(launch.tripId ? { name: 'assistant', tripId: launch.tripId } : { name: 'trips' });
+        setRoute(launch.tripId ? { name: 'trip', tripId: launch.tripId, view: launch.screen ?? 'assistant' } : { name: 'trips' });
       } catch {
         setRoute({ name: 'login', error: t('login.error') });
       }
@@ -195,7 +230,13 @@ function Root({ launch }: { launch: Launch | null }) {
     }
     const user = await resumeSession().catch(() => null);
     if (user) await loadSettings();
-    setRoute(user ? (launch?.tripId ? { name: 'assistant', tripId: launch.tripId } : { name: 'trips' }) : { name: 'login', error: null });
+    setRoute(
+      user
+        ? launch?.tripId
+          ? { name: 'trip', tripId: launch.tripId, view: launch.screen ?? 'assistant' }
+          : { name: 'trips' }
+        : { name: 'login', error: null }
+    );
   }, [launch]);
 
   useEffect(() => {
@@ -212,7 +253,7 @@ function Root({ launch }: { launch: Launch | null }) {
       )}
       {route.name === 'trips' && (
         <TripList
-          onOpen={(tripId) => setRoute({ name: 'assistant', tripId })}
+          onOpen={(tripId) => setRoute({ name: 'trip', tripId, view: 'plan' })}
           onSignOut={() =>
             void signOut()
               .then(resetSettings)
@@ -220,7 +261,9 @@ function Root({ launch }: { launch: Launch | null }) {
           }
         />
       )}
-      {route.name === 'assistant' && <TripAssistant tripId={route.tripId} onClose={() => setRoute({ name: 'trips' })} />}
+      {route.name === 'trip' && (
+        <TripHost key={route.tripId} tripId={route.tripId} initial={route.view} onExit={() => setRoute({ name: 'trips' })} />
+      )}
     </Fragment>
   );
 }

@@ -46,7 +46,13 @@ export default function App() {
       key={url ?? 'home'}
       launch={
         str('mode') === 'native'
-          ? { email: str('email'), password: str('password'), tripId: Number.isFinite(trip) && trip > 0 ? trip : null }
+          ? {
+              email: str('email'),
+              password: str('password'),
+              tripId: Number.isFinite(trip) && trip > 0 ? trip : null,
+              // The parity capture names the screen; every capture before the plan was of the assistant.
+              screen: str('screen') === 'plan' ? 'plan' : 'assistant',
+            }
           : null
       }
     />

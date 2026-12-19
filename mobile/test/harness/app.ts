@@ -38,11 +38,15 @@ export async function askForPlan(): Promise<void> {
  * The app as it starts from `trekmobile://...?trip=<id>` for an account whose
  * token is kept on the device: it resumes the session and opens the trip.
  */
-export async function launchApp(overrides: Parameters<typeof fakeTrek>[0] = {}, tripId: number | null = TRIP_ID) {
+export async function launchApp(
+  overrides: Parameters<typeof fakeTrek>[0] = {},
+  tripId: number | null = TRIP_ID,
+  screen: 'plan' | 'assistant' = 'assistant'
+) {
   const server = serve(overrides);
   secure.set('trek.token.ana_trek.local', 'token-ana');
   const { NativeApp } = await import('../../src/NativeApp');
-  const view = render(createElement(NativeApp, { launch: { email: 'ana@trek.local', password: '', tripId } }));
+  const view = render(createElement(NativeApp, { launch: { email: 'ana@trek.local', password: '', tripId, screen } }));
   // Booting and loading the trip draw an empty screen; the first words are the screen it lands on.
   await waitFor(() => expect(document.body.textContent).not.toBe(''), { timeout: 5000 });
   await settle();

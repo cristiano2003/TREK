@@ -27,6 +27,10 @@ Baselines live in `.claude/verify-evidence/parity/baseline/<state>-<scheme>.png`
 
 Captures run under Reduce Motion (the web's typewriter placeholder and shimmers hold still), status bar fixed at 9:41.
 
+## The day plan
+
+`plan-{light,dark}.png` are the trip's Travel view (`--screen plan`, trip 50 of the seed, its first day: three stops and two driven legs). Its legs come from the instance's routing (the TREK services' Valhalla through the relay), so the TREK under test needs that to answer as it did. The place photos are the web's 48px canvas thumbnails, which the app does not make; the app draws the photo itself, so the three avatars differ by design.
+
 ## Masks
 
 | Rect (device px) | State | Why |

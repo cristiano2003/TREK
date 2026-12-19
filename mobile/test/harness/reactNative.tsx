@@ -87,6 +87,8 @@ export const TextInput = React.forwardRef<unknown, Props>((p, ref) => {
   );
 });
 
+export const Image = (p: Props) => <img alt="" src={typeof p.source === 'object' ? p.source?.uri : undefined} style={domStyle(p.style)} />;
+
 export const Modal = (p: Props) => (p.visible === false ? null : <div role="dialog">{p.children}</div>);
 export const ActivityIndicator = () => <span role="progressbar" />;
 export const FlatList = (p: Props) => (

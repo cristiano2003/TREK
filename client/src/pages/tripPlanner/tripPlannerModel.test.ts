@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { placesForDays, resolvePoolAssignmentId, tourPlannerTabOf } from './tripPlannerModel'
+import { assignmentsForDays, placesForDays, resolvePoolAssignmentId, tourPlannerTabOf } from './tripPlannerModel'
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories'
 
 describe('resolvePoolAssignmentId', () => {
@@ -53,6 +53,24 @@ describe('placesForDays', () => {
       reservations: [{ place_id: 4 }, { accommodation_place_id: 5 }, { place_id: null, accommodation_place_id: null }],
     })
     expect(kept.map(p => p.id)).toEqual([1, 2, 4, 5])
+  })
+})
+
+describe('assignmentsForDays', () => {
+  const visit = buildAssignment({ id: 1, day_id: 3, place: buildPlace({ id: 1, stop_type: null }) })
+  const pump = buildAssignment({ id: 2, day_id: 3, place: buildPlace({ id: 2, stop_type: 'fuel' }) })
+  const night = buildAssignment({ id: 3, day_id: 3, place: buildPlace({ id: 3, stop_type: 'hotel' }), accommodation_id: 9 })
+  const stored = { 3: [visit, pump, night] }
+
+  it('FE-TP-MODEL-005: hides the stop a lodging booking put on the day, and the service stops only when the traveller keeps them out', () => {
+    expect(assignmentsForDays(stored, { roadtripMode: false, hideServiceStops: false })).toEqual({ 3: [visit, pump] })
+    expect(assignmentsForDays(stored, { roadtripMode: false, hideServiceStops: true })).toEqual({ 3: [visit] })
+  })
+
+  it('FE-TP-MODEL-006: road trip mode, or nothing to hide, hands the stored lists back untouched', () => {
+    expect(assignmentsForDays(stored, { roadtripMode: true, hideServiceStops: true })).toBe(stored)
+    const plain = { 3: [visit, pump] }
+    expect(assignmentsForDays(plain, { roadtripMode: false, hideServiceStops: false })).toBe(plain)
   })
 })
 

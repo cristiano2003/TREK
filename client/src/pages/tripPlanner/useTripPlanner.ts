@@ -22,7 +22,6 @@ import { useRouteCalculation } from '../../hooks/useRouteCalculation'
 import { useTripRouteOverview } from '../../components/Map/useTripRouteOverview'
 import { tourStageStopsByPlace } from '../../components/Map/dayTourProjection'
 import { useDayClear } from './useDayClear'
-import { isServiceStopType } from '../../components/Roadtrip/roadtripModel'
 import { inspectorStay } from '../../components/Roadtrip/stayReading'
 import { usePlaceSelection } from '../../hooks/usePlaceSelection'
 import { useTourPlaceIds } from '../../hooks/useTourPlaceIds'
@@ -31,10 +30,10 @@ import { useTripJournal } from '../../components/Trips/useTripJournalLink'
 import { usePlannerHistory } from '../../hooks/usePlannerHistory'
 import { useIsTouch } from '../../hooks/useIsTouch'
 import { usePluginStore } from '../../store/pluginStore'
-import type { Assignment, TripMember, Day, Reservation } from '../../types'
+import type { TripMember, Day, Reservation } from '../../types'
 import { OFM_POSITRON, DEFAULT_MAP_LAT, DEFAULT_MAP_LNG, DEFAULT_MAP_ZOOM } from '../../constants/mapDefaults'
 import { useTileUrl } from '../../hooks/useTileUrl'
-import { placesForDays, tourPlannerTabOf } from './tripPlannerModel'
+import { assignmentsForDays, placesForDays, tourPlannerTabOf } from './tripPlannerModel'
 import { isDeepLinkableTripTab, TRIP_TAB_LABEL_KEYS } from '../../constants/tripTabs'
 import { isRoutableReservation } from '../../utils/reservationRoutes'
 import { showReservationOnMap } from '../../components/Planner/bookings/showOnMap'
@@ -173,27 +172,12 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   // overview pill away with nothing in its place and listed every booked night
   // twice. The flag is kept, so widening the window again returns to the drive.
   const roadtripMode = storedRoadtripMode && !isMobile
-  // Two reasons a stop can be road-trip-only, and they are not the same reason.
-  //
-  // The switch is the traveller's: it hides the petrol stations and rest areas
-  // they added along the drive from a day list they want to read as a plan.
-  //
-  // A stop a lodging booking put there is hidden whatever the switch says,
-  // because the day already shows that booking as its own overnight block and
-  // the row would be the same hotel a second time. Road trip mode wants it: the
-  // drive has to end somewhere, and that somewhere is where you sleep.
-  const assignments = useMemo(() => {
-    if (roadtripMode) return storedAssignments
-    const hideServiceStops = roadtripSettings.roadtrip_service_stops_in_days === false
-    const hidden = (visit: Assignment) => visit.accommodation_id != null
-      || (hideServiceStops && isServiceStopType(visit.place?.stop_type))
-    // Same object back when nothing is hidden, so a trip without bookings does not
-    // rebuild every day list on each render of this hook.
-    if (!Object.values(storedAssignments).some(visits => visits.some(hidden))) return storedAssignments
-    return Object.fromEntries(
-      Object.entries(storedAssignments).map(([dayId, visits]) => [dayId, visits.filter(v => !hidden(v))]),
-    )
-  }, [roadtripMode, roadtripSettings.roadtrip_service_stops_in_days, storedAssignments])
+  // The day lists hide the stops a lodging booking put there, and the road trip's
+  // service stops when the traveller keeps them out of the days (assignmentsForDays).
+  const assignments = useMemo(
+    () => assignmentsForDays(storedAssignments, { roadtripMode, hideServiceStops: roadtripSettings.roadtrip_service_stops_in_days === false }),
+    [roadtripMode, roadtripSettings.roadtrip_service_stops_in_days, storedAssignments],
+  )
   // Stays live in page-local state rather than the store, so store-level
   // refreshes (a stay booked or changed elsewhere, a remote trip date change,
   // reconnect hydration) nudge them, one read per burst (#1288).

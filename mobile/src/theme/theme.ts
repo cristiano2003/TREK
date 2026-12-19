@@ -68,6 +68,8 @@ function buildTheme(scheme: Scheme) {
       act: v('--m-act'),
       actfg: v('--m-actfg'),
       stInfo: v('--m-st-info'),
+      stConfirmed: v('--m-st-confirmed'),
+      stDanger: v('--m-st-danger'),
     },
     shadow: {
       card: raw('--shadow-card'),

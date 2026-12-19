@@ -1,8 +1,8 @@
 import type { Reservation } from '@trek/shared';
 import { weatherIconFor } from '@trek/web/components/Weather/weatherIcons';
-import type { PlanRow } from '@trek/web/mobile/screens/trip/plan/planTimelineModel';
+import type { HotelChip, PlanRow } from '@trek/web/mobile/screens/trip/plan/planTimelineModel';
 import { formatTime } from '@trek/web/utils/formatters';
-import { CalendarDays, ChevronRight, Navigation } from 'lucide-react-native';
+import { BedDouble, CalendarDays, ChevronRight, LogIn, LogOut, Navigation } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { t, useLocale } from '../i18n';
@@ -97,14 +97,33 @@ function countdownText(minutes: number): string {
   return m > 0 ? `${h} h ${m} min` : `${h} h`;
 }
 
-/** TimelineHeader: the day pill, the forecast and the Maps button; the day sheet and the maps apps are not ported. */
+/** The stay chip's name for VoiceOver (MPlanTimeline's stayLabel): the icon alone tells check-out from check-in. */
+function stayLabel(chip: HotelChip): string {
+  const kind = chip.variant === 'checkin' ? t('day.checkIn') : chip.variant === 'checkout' ? t('day.checkOut') : t('mobileTrip.stay');
+  return `${kind} · ${chip.name}${chip.time ? ` · ${chip.time.slice(0, 5)}` : ''}`;
+}
+
+/** HotelChipIcon: green in, red out, a bed for the nights between. */
+function StayIcon({ variant }: { variant: HotelChip['variant'] }) {
+  const theme = useTheme();
+  if (variant === 'checkout') return <LogOut size={12} strokeWidth={2.2} color={theme.m.stDanger} />;
+  if (variant === 'checkin') return <LogIn size={12} strokeWidth={2.2} color={theme.m.stConfirmed} />;
+  return <BedDouble size={12} strokeWidth={2.2} color={theme.m.muted} />;
+}
+
+/**
+ * TimelineHeader: the day pill, the day's stay chips, the forecast and the Maps
+ * button. The day sheet, the stay's sheet and the maps apps are not ported, so the
+ * stay chips are read, not pressed.
+ */
 function TimelineHeader({ plan, view }: { plan: DayPlan; view: DayPlanView }) {
   const theme = useTheme();
   const WeatherIcon = weatherIconFor(view.weatherMain);
   const chip = [styles.dayChip, { backgroundColor: theme.m.ic }];
   return (
     <View style={[styles.header, { borderBottomColor: theme.m.rowbr }]}>
-      <View style={styles.strip}>
+      {/* The web's strip scrolls rather than cut a stay's name. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripRow}>
         <View {...INERT} style={[chip, styles.dayChipLabelled]}>
           <CalendarDays size={16} strokeWidth={2} color={theme.m.muted} />
           <T fit numberOfLines={1} style={[TYPE_PLAN.chip, { color: theme.m.ink }]}>
@@ -112,7 +131,20 @@ function TimelineHeader({ plan, view }: { plan: DayPlan; view: DayPlanView }) {
           </T>
           <ChevronRight size={11} strokeWidth={2.4} color={theme.m.faint} />
         </View>
-      </View>
+        {plan.hotelChips.map((stay) => (
+          <View key={stay.key} accessible accessibilityLabel={stayLabel(stay)} style={[chip, styles.dayChipLabelled]}>
+            <StayIcon variant={stay.variant} />
+            <T fit numberOfLines={1} style={[TYPE_PLAN.chip, { color: theme.m.ink }]}>
+              {stay.name}
+            </T>
+            {stay.time && (
+              <T fit style={[TYPE_PLAN.chip, styles.tabular, { color: theme.m.muted }]}>
+                {stay.time.slice(0, 5)}
+              </T>
+            )}
+          </View>
+        ))}
+      </ScrollView>
       {view.weatherTemp != null && (
         <View
           accessible
@@ -208,7 +240,8 @@ const styles = StyleSheet.create({
   upNextArrow: { marginStart: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   dayCard: { flex: 1, minHeight: 0, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, flexShrink: 0 },
-  strip: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, overflow: 'hidden' },
+  strip: { flex: 1, minWidth: 0 },
+  stripRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dayChip: { height: 40, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
   dayChipLabelled: { gap: 6, paddingHorizontal: 12 },
   pushEnd: { marginStart: 'auto' },

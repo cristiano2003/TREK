@@ -28,4 +28,10 @@ describe("the account's appearance setting", () => {
     const { container } = await launchApp({ 'GET /settings': { settings: { dark_mode: setting } } });
     expect(screenBackground(container)).toBe(themeOf(expected).m.bg);
   });
+
+  it('paints an account that never chose light on a dark phone, as the web does', async () => {
+    setColorScheme('dark');
+    const { container } = await launchApp({ 'GET /settings': { settings: {} } });
+    expect(screenBackground(container)).toBe(themeOf('light').m.bg);
+  });
 });

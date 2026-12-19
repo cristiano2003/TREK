@@ -20,7 +20,8 @@ export async function loadSettings(): Promise<void> {
     .then((r) => r.settings ?? {})
     .catch(() => ({}) as { dark_mode?: unknown; language?: unknown });
   const darkMode = settings.dark_mode;
-  useSettings.setState({ darkMode: typeof darkMode === 'boolean' || typeof darkMode === 'string' ? darkMode : 'auto' });
+  // An account that never chose keeps the web's default, light (settingsStore's `dark_mode: false`).
+  useSettings.setState({ darkMode: typeof darkMode === 'boolean' || typeof darkMode === 'string' ? darkMode : false });
   await setLanguage(typeof settings.language === 'string' && settings.language ? settings.language : 'en');
 }
 

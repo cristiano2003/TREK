@@ -49,6 +49,7 @@ async function openStream(path: string, body: unknown, signal: AbortSignal): Pro
     },
     body: JSON.stringify(body),
     signal,
+    credentials: 'omit',
   });
   if (!res.ok) {
     const json: unknown = await res.json().catch(() => null);

@@ -39,6 +39,10 @@ export async function api<T>(
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
+    // The bearer token alone says who this is: the server reads a trek_session
+    // cookie before it (jwt-verify's extractToken), and iOS would keep and send
+    // the cookie of whichever account signed in last.
+    credentials: 'omit',
   });
   const text = await res.text();
   const json: unknown = text ? safeJson(text) : null;

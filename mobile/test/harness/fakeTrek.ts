@@ -12,6 +12,8 @@ export interface Call {
   path: string;
   headers: Record<string, string>;
   body: unknown;
+  /** Whether the request asked to send and keep cookies (the fetch default, 'include', when unset). */
+  credentials: RequestCredentials;
 }
 
 type Answer = unknown;
@@ -73,6 +75,7 @@ export function fakeTrek(overrides: Record<string, Route> = {}) {
       path: url.pathname.replace(/^\/api/, ''),
       headers: Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v])),
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      credentials: init?.credentials ?? 'include',
     };
     calls.push(call);
     const key = `${call.method} ${call.path}`;

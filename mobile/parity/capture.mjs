@@ -13,7 +13,11 @@ const trip = arg('trip');
 const scheme = arg('scheme', 'light');
 const out = path.resolve(arg('out'));
 const timeout = Number(arg('timeout', 20)) * 1000;
-if (!['web', 'native'].includes(mode) || !trip || !out) throw new Error('usage: --mode web|native --trip <id> --out <file>');
+/** Which screen of the trip: the assistant (the default, as every baseline before the day plan was taken) or the day plan. */
+const screen = arg('screen', 'assistant');
+if (!['web', 'native'].includes(mode) || !trip || !out || !['assistant', 'plan'].includes(screen))
+  throw new Error('usage: --mode web|native --trip <id> --out <file> [--screen assistant|plan]');
+const webPath = screen === 'plan' ? `/trips/${trip}` : `/trips/${trip}?assistant=1`;
 
 const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { stdio: ['ignore', 'pipe', 'pipe'] });
 simctl('ui', 'booted', 'appearance', scheme);
@@ -24,7 +28,7 @@ if (motion !== '1') {
 }
 simctl('status_bar', 'booted', 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4', '--dataNetwork', 'wifi');
 
-const q = new URLSearchParams({ mode, trip, scheme, path: `/trips/${trip}?assistant=1`, email: arg('email', ''), password: arg('password', '') });
+const q = new URLSearchParams({ mode, trip, scheme, screen, path: webPath, email: arg('email', ''), password: arg('password', '') });
 if (!process.argv.includes('--no-open')) simctl('openurl', 'booted', `trekmobile://capture?${q}`);
 
 fs.mkdirSync(path.dirname(out), { recursive: true });

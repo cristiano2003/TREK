@@ -2,15 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { launchApp } from './harness/app';
 import { TRIP_ID } from './harness/fakeTrek';
-
-const addon = (id: string, enabled: boolean, instanceEnabled = true) => ({
-  id,
-  name: id,
-  icon: null,
-  enabled,
-  instanceEnabled,
-  overridden: enabled !== instanceEnabled,
-});
+import { tripAddon as addon } from './harness/kyoto';
 
 /** The sections the dock seats, by the icon each draws (lucide's class names the icon). */
 function dockIcons(): string[] {

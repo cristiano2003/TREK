@@ -1,0 +1,68 @@
+data: {"type":"start","messageId":"msg-16"}
+
+data: {"type":"data-trek-thread","data":{"threadId":7,"title":"Plan the first days for me"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"txt-0"}
+
+data: {"type":"text-delta","id":"txt-0","delta":"Here is a plan for your first three days, grouped by area so you walk less."}
+
+data: {"type":"text-end","id":"txt-0"}
+
+data: {"type":"tool-input-start","toolCallId":"28b87d04-4cdd-4b86-8686-13cdf9d0738a","toolName":"create_and_assign_place"}
+
+data: {"type":"tool-input-available","toolCallId":"28b87d04-4cdd-4b86-8686-13cdf9d0738a","toolName":"create_and_assign_place","input":{"dayId":29,"name":"Fushimi Inari Taisha","category_id":3,"place_time":"08:00","end_time":"10:30","lat":34.9671,"lng":135.7727,"address":"68 Fukakusa Yabunouchicho, Fushimi Ward"}}
+
+data: {"type":"tool-approval-request","approvalId":"28b87d04-4cdd-4b86-8686-13cdf9d0738a","toolCallId":"28b87d04-4cdd-4b86-8686-13cdf9d0738a"}
+
+data: {"type":"data-trek-change","data":{"toolCallId":"28b87d04-4cdd-4b86-8686-13cdf9d0738a","verbKey":"addPlaceToDay","subject":"Fushimi Inari Taisha","rows":[{"op":"add","labelKey":"day","before":null,"after":"Fri, Jun 11"},{"op":"add","labelKey":"time","before":null,"after":"08:00"},{"op":"add","labelKey":"endTime","before":null,"after":"10:30"},{"op":"add","labelKey":"address","before":null,"after":"68 Fukakusa Yabunouchicho, Fushimi Ward"},{"op":"add","labelKey":"coordinates","before":null,"after":"34.96710, 135.77270"},{"op":"add","labelKey":"category","before":null,"after":"Attraction"}],"dayId":29,"placeIds":[],"undoable":true,"effect":{"kind":"add","dayId":29,"fromDayId":null,"placeId":null,"assignmentId":null,"place":{"name":"Fushimi Inari Taisha","lat":34.9671,"lng":135.7727,"categoryId":3}}}}
+
+data: {"type":"tool-input-start","toolCallId":"06548e0d-4601-4dc4-a2cc-7a61d1fd0655","toolName":"create_and_assign_place"}
+
+data: {"type":"tool-input-available","toolCallId":"06548e0d-4601-4dc4-a2cc-7a61d1fd0655","toolName":"create_and_assign_place","input":{"dayId":29,"name":"Nishiki Market","category_id":2,"place_time":"12:00","end_time":"13:15","lat":35.005,"lng":135.7649,"address":"Nishikikoji-dori, Nakagyo Ward"}}
+
+data: {"type":"tool-approval-request","approvalId":"06548e0d-4601-4dc4-a2cc-7a61d1fd0655","toolCallId":"06548e0d-4601-4dc4-a2cc-7a61d1fd0655"}
+
+data: {"type":"data-trek-change","data":{"toolCallId":"06548e0d-4601-4dc4-a2cc-7a61d1fd0655","verbKey":"addPlaceToDay","subject":"Nishiki Market","rows":[{"op":"add","labelKey":"day","before":null,"after":"Fri, Jun 11"},{"op":"add","labelKey":"time","before":null,"after":"12:00"},{"op":"add","labelKey":"endTime","before":null,"after":"13:15"},{"op":"add","labelKey":"address","before":null,"after":"Nishikikoji-dori, Nakagyo Ward"},{"op":"add","labelKey":"coordinates","before":null,"after":"35.00500, 135.76490"},{"op":"add","labelKey":"category","before":null,"after":"Restaurant"}],"dayId":29,"placeIds":[],"undoable":true,"effect":{"kind":"add","dayId":29,"fromDayId":null,"placeId":null,"assignmentId":null,"place":{"name":"Nishiki Market","lat":35.005,"lng":135.7649,"categoryId":2}}}}
+
+data: {"type":"tool-input-start","toolCallId":"dcd64f88-0374-45dc-bb3b-eaea2cb24165","toolName":"create_and_assign_place"}
+
+data: {"type":"tool-input-available","toolCallId":"dcd64f88-0374-45dc-bb3b-eaea2cb24165","toolName":"create_and_assign_place","input":{"dayId":29,"name":"Gion evening walk","category_id":6,"place_time":"18:00","end_time":"20:00","lat":35.0037,"lng":135.7788,"address":"Hanamikoji-dori, Higashiyama Ward"}}
+
+data: {"type":"tool-approval-request","approvalId":"dcd64f88-0374-45dc-bb3b-eaea2cb24165","toolCallId":"dcd64f88-0374-45dc-bb3b-eaea2cb24165"}
+
+data: {"type":"data-trek-change","data":{"toolCallId":"dcd64f88-0374-45dc-bb3b-eaea2cb24165","verbKey":"addPlaceToDay","subject":"Gion evening walk","rows":[{"op":"add","labelKey":"day","before":null,"after":"Fri, Jun 11"},{"op":"add","labelKey":"time","before":null,"after":"18:00"},{"op":"add","labelKey":"endTime","before":null,"after":"20:00"},{"op":"add","labelKey":"address","before":null,"after":"Hanamikoji-dori, Higashiyama Ward"},{"op":"add","labelKey":"coordinates","before":null,"after":"35.00370, 135.77880"},{"op":"add","labelKey":"category","before":null,"after":"Activity"}],"dayId":29,"placeIds":[],"undoable":true,"effect":{"kind":"add","dayId":29,"fromDayId":null,"placeId":null,"assignmentId":null,"place":{"name":"Gion evening walk","lat":35.0037,"lng":135.7788,"categoryId":6}}}}
+
+data: {"type":"tool-input-start","toolCallId":"1e72a1b6-b9c7-4b9a-8385-b74a927a8656","toolName":"create_and_assign_place"}
+
+data: {"type":"tool-input-available","toolCallId":"1e72a1b6-b9c7-4b9a-8385-b74a927a8656","toolName":"create_and_assign_place","input":{"dayId":30,"name":"Arashiyama Bamboo Grove","category_id":9,"place_time":"08:30","end_time":"10:00","lat":35.017,"lng":135.6713,"address":"Sagaogurayama, Ukyo Ward"}}
+
+data: {"type":"tool-approval-request","approvalId":"1e72a1b6-b9c7-4b9a-8385-b74a927a8656","toolCallId":"1e72a1b6-b9c7-4b9a-8385-b74a927a8656"}
+
+data: {"type":"data-trek-change","data":{"toolCallId":"1e72a1b6-b9c7-4b9a-8385-b74a927a8656","verbKey":"addPlaceToDay","subject":"Arashiyama Bamboo Grove","rows":[{"op":"add","labelKey":"day","before":null,"after":"Sat, Jun 12"},{"op":"add","labelKey":"time","before":null,"after":"08:30"},{"op":"add","labelKey":"endTime","before":null,"after":"10:00"},{"op":"add","labelKey":"address","before":null,"after":"Sagaogurayama, Ukyo Ward"},{"op":"add","labelKey":"coordinates","before":null,"after":"35.01700, 135.67130"},{"op":"add","labelKey":"category","before":null,"after":"Nature"}],"dayId":30,"placeIds":[],"undoable":true,"effect":{"kind":"add","dayId":30,"fromDayId":null,"placeId":null,"assignmentId":null,"place":{"name":"Arashiyama Bamboo Grove","lat":35.017,"lng":135.6713,"categoryId":9}}}}
+
+data: {"type":"tool-input-start","toolCallId":"7c2ca4d0-57e1-445c-bcea-9534f4f00879","toolName":"create_and_assign_place"}
+
+data: {"type":"tool-input-available","toolCallId":"7c2ca4d0-57e1-445c-bcea-9534f4f00879","toolName":"create_and_assign_place","input":{"dayId":30,"name":"Kinkaku-ji","category_id":3,"place_time":"11:30","end_time":"12:45","lat":35.0394,"lng":135.7292,"address":"1 Kinkakujicho, Kita Ward"}}
+
+data: {"type":"tool-approval-request","approvalId":"7c2ca4d0-57e1-445c-bcea-9534f4f00879","toolCallId":"7c2ca4d0-57e1-445c-bcea-9534f4f00879"}
+
+data: {"type":"data-trek-change","data":{"toolCallId":"7c2ca4d0-57e1-445c-bcea-9534f4f00879","verbKey":"addPlaceToDay","subject":"Kinkaku-ji","rows":[{"op":"add","labelKey":"day","before":null,"after":"Sat, Jun 12"},{"op":"add","labelKey":"time","before":null,"after":"11:30"},{"op":"add","labelKey":"endTime","before":null,"after":"12:45"},{"op":"add","labelKey":"address","before":null,"after":"1 Kinkakujicho, Kita Ward"},{"op":"add","labelKey":"coordinates","before":null,"after":"35.03940, 135.72920"},{"op":"add","labelKey":"category","before":null,"after":"Attraction"}],"dayId":30,"placeIds":[],"undoable":true,"effect":{"kind":"add","dayId":30,"fromDayId":null,"placeId":null,"assignmentId":null,"place":{"name":"Kinkaku-ji","lat":35.0394,"lng":135.7292,"categoryId":3}}}}
+
+data: {"type":"tool-input-start","toolCallId":"cf95a428-1b1f-49b3-8d06-0b5c3060dfd6","toolName":"create_and_assign_place"}
+
+data: {"type":"tool-input-available","toolCallId":"cf95a428-1b1f-49b3-8d06-0b5c3060dfd6","toolName":"create_and_assign_place","input":{"dayId":31,"name":"Kiyomizu-dera","category_id":3,"place_time":"09:00","end_time":"11:00","lat":34.9949,"lng":135.785,"address":"1-294 Kiyomizu, Higashiyama Ward"}}
+
+data: {"type":"tool-approval-request","approvalId":"cf95a428-1b1f-49b3-8d06-0b5c3060dfd6","toolCallId":"cf95a428-1b1f-49b3-8d06-0b5c3060dfd6"}
+
+data: {"type":"data-trek-change","data":{"toolCallId":"cf95a428-1b1f-49b3-8d06-0b5c3060dfd6","verbKey":"addPlaceToDay","subject":"Kiyomizu-dera","rows":[{"op":"add","labelKey":"day","before":null,"after":"Sun, Jun 13"},{"op":"add","labelKey":"time","before":null,"after":"09:00"},{"op":"add","labelKey":"endTime","before":null,"after":"11:00"},{"op":"add","labelKey":"address","before":null,"after":"1-294 Kiyomizu, Higashiyama Ward"},{"op":"add","labelKey":"coordinates","before":null,"after":"34.99490, 135.78500"},{"op":"add","labelKey":"category","before":null,"after":"Attraction"}],"dayId":31,"placeIds":[],"undoable":true,"effect":{"kind":"add","dayId":31,"fromDayId":null,"placeId":null,"assignmentId":null,"place":{"name":"Kiyomizu-dera","lat":34.9949,"lng":135.785,"categoryId":3}}}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-trek-quota","data":{"used":7,"limit":50}}
+
+data: {"type":"finish","finishReason":"tool-calls"}
+
+data: [DONE]
+

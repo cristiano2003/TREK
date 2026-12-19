@@ -5,22 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTripAddons } from '../../components/Trips/useTripAddons';
 import { useAddonStore } from '../../store/addonStore';
 import { useTripStore } from '../../store/tripStore';
-import { tripAddonEnabled } from '../../utils/tripAddons';
-
-/**
- * What the planner shows while neither the trip's list nor the instance's is
- * known (offline on a trip the device never read the addons of): the core
- * sections on, the rest off, as the planner always guessed.
- */
-const WHEN_UNKNOWN: Readonly<Record<string, boolean>> = {
-  packing: true,
-  budget: true,
-  documents: true,
-  collab: false,
-  roadtrip: false,
-  tours: false,
-  dawarich: false,
-};
+import { plannerAddonsOf } from '../../utils/tripAddons';
 
 /** The trip addons whose sections the trip reads as empty while they are off. */
 const SECTION_ADDONS = ['packing', 'budget', 'documents'] as const;
@@ -48,13 +33,7 @@ export function usePlannerAddons(tripId: number) {
     if (!useAddonStore.getState().loaded) void useAddonStore.getState().loadAddons();
   }, []);
 
-  const enabledAddons = useMemo(() => {
-    const instanceOn = (id: string) =>
-      instance.known ? instance.addons.some((a) => a.id === id && a.enabled) : WHEN_UNKNOWN[id];
-    return Object.fromEntries(
-      Object.keys(WHEN_UNKNOWN).map((id) => [id, tripAddonEnabled(tripAddons.addons, id, instanceOn(id))])
-    ) as Record<string, boolean>;
-  }, [tripAddons.addons, instance]);
+  const enabledAddons = useMemo(() => plannerAddonsOf(tripAddons.addons, instance), [tripAddons.addons, instance]);
 
   // A section switched back on for the open trip was read as empty while it was off.
   const lastList = useRef<{ tripId: number; addons: TripAddon[] } | null>(null);

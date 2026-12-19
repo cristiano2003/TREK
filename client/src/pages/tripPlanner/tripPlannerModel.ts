@@ -41,6 +41,35 @@ export function placesForDays<P extends { id: number; stop_type?: string | null 
 }
 
 /**
+ * The trip's day lists as Days shows them.
+ *
+ * Two reasons a stop can be road-trip-only, and they are not the same reason.
+ *
+ * The switch is the traveller's: it hides the petrol stations and rest areas
+ * they added along the drive from a day list they want to read as a plan.
+ *
+ * A stop a lodging booking put there is hidden whatever the switch says,
+ * because the day already shows that booking as its own overnight block and
+ * the row would be the same hotel a second time. Road trip mode wants it: the
+ * drive has to end somewhere, and that somewhere is where you sleep.
+ *
+ * Same object back when nothing is hidden, so a trip without bookings does not
+ * rebuild every day list.
+ */
+export function assignmentsForDays(
+  stored: Record<string, Assignment[]>,
+  { roadtripMode, hideServiceStops }: { roadtripMode: boolean; hideServiceStops: boolean },
+): Record<string, Assignment[]> {
+  if (roadtripMode) return stored
+  const hidden = (visit: Assignment) => visit.accommodation_id != null
+    || (hideServiceStops && isServiceStopType(visit.place?.stop_type))
+  if (!Object.values(stored).some(visits => visits.some(hidden))) return stored
+  return Object.fromEntries(
+    Object.entries(stored).map(([dayId, visits]) => [dayId, visits.filter(v => !hidden(v))]),
+  )
+}
+
+/**
  * Resolve the day-assignment to use when a place is edited from the Places pool,
  * where no day is in context. Times live per day-assignment (#1247), so we can
  * only hydrate/persist a place's time when it is assigned to exactly one day.

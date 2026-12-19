@@ -1,7 +1,7 @@
-// FE-UTIL-TRIPADDONS-001 to FE-UTIL-TRIPADDONS-002
+// FE-UTIL-TRIPADDONS-001 to FE-UTIL-TRIPADDONS-003
 import type { TripAddon } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
-import { tripAddonEnabled } from './tripAddons';
+import { plannerAddonsOf, tripAddonEnabled } from './tripAddons';
 
 const addon = (id: string, enabled: boolean): TripAddon => ({
   id,
@@ -23,5 +23,35 @@ describe('tripAddonEnabled', () => {
     expect(tripAddonEnabled(null, 'tours', true)).toBe(true);
     expect(tripAddonEnabled(undefined, 'tours', false)).toBe(false);
     expect(tripAddonEnabled([], 'packing', false)).toBe(false);
+  });
+});
+
+describe('plannerAddonsOf', () => {
+  it('FE-UTIL-TRIPADDONS-003: the trip’s list over the instance, and the planner’s guess while neither is known', () => {
+    const instance = {
+      addons: [
+        { id: 'packing', enabled: true },
+        { id: 'tours', enabled: true },
+      ],
+      known: true,
+    };
+    expect(plannerAddonsOf([addon('packing', false), addon('roadtrip', true)], instance)).toEqual({
+      packing: false,
+      budget: false,
+      documents: false,
+      collab: false,
+      roadtrip: true,
+      tours: true,
+      dawarich: false,
+    });
+    expect(plannerAddonsOf([], { addons: [], known: false })).toEqual({
+      packing: true,
+      budget: true,
+      documents: true,
+      collab: false,
+      roadtrip: false,
+      tours: false,
+      dawarich: false,
+    });
   });
 });

@@ -1,13 +1,12 @@
 import { useRoadtripSettings } from './useRoadtripSettings'
-import { isServiceStopType } from '../components/Roadtrip/roadtripModel'
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { useTripStore } from '../store/tripStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useTripAddonEnabled } from '../store/tripAddonsStore'
-import { calculateRouteWithRetries, type RouteProfileKey } from '../components/Map/routeRetry'
-import { buildDayRouteRuns, hotelBookendOf, TRANSPORT_TYPES, type DayRouteInputs } from '../components/Map/dayRoutePlan'
-import { dayViaLookup, foldViaLegs, threadVias, viaKeyOf, viasOnDayLeg } from '../utils/dayRouteVias'
-import { resolveLegMode } from '../components/Planner/legMode'
+import type { RouteProfileKey } from '../components/Map/routeRetry'
+import { TRANSPORT_TYPES, type DayRouteInputs } from '../components/Map/dayRoutePlan'
+import { dayRouteRuns, routeDayRuns } from '../components/Map/dayRouteLegs'
+import { viaKeyOf } from '../utils/dayRouteVias'
 import type { RoadtripVia } from '@trek/shared'
 import type { TripStoreState } from '../store/tripStore'
 import type { RouteSegment, RouteResult, RouteVia, Accommodation } from '../types'
@@ -67,9 +66,9 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
     // updates or non-optimistic deletes always see the latest assignments.
     const state = useTripStore.getState()
     const allDays = state.days || []
-    const runsWithHotel = buildDayRouteRuns(dayId, {
+    const runsWithHotel = dayRouteRuns(dayId, {
       days: allDays,
-      assignments: Object.fromEntries(Object.entries(state.assignments || {}).map(([id, entries]) => [id, entries.filter(a => mirrorServiceStops || !isServiceStopType(a.place?.stop_type))])),
+      assignments: state.assignments || {},
       reservations: state.reservations || [],
       accommodations,
       optimizeFromAccommodation,
@@ -77,90 +76,29 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
       places,
       tourStageStops,
       includeLocatedBookings,
+      mirrorServiceStops,
     })
     const day = allDays.find(d => d.id === dayId)
-    // Anchors count the stored list, the hidden lodging and service rows included.
-    const viaLookup = dayViaLookup(state.assignments || {}, viasByDay)
-
-    const straightLines = (): [number, number][][] =>
-      runsWithHotel.map(r => r.map(p => [p.lat, p.lng] as [number, number]))
 
     if (runsWithHotel.length === 0) { setRoute(null); setRouteWalking([]); setRouteSegments([]); setRouteVias([]); return }
 
     // Draw straight lines immediately for snappiness, then upgrade to the real
     // OSRM (or plugin-provided) road geometry.
-    setRoute(straightLines())
+    setRoute(runsWithHotel.map(r => r.map(p => [p.lat, p.lng] as [number, number])))
     setRouteWalking([])
 
-    const tripId = useTripStore.getState().trip?.id ?? null
     const controller = new AbortController()
     routeAbortRef.current = controller
-    // Per-leg routing (#1281): each leg uses its origin's saved mode, else the
-    // day's default, else the live picker profile. Legs are concatenated back into
-    // one polyline per run, and each segment is tagged with the mode it drew in so
-    // the connector shows the matching icon and duration.
-    const dayDefaultMode = day?.default_transport_mode || profile
     try {
-      const polylines: [number, number][][] = []
-      const walking: boolean[] = []
-      const allLegs: RouteSegment[] = []
-      const allVias: RouteVia[] = []
-      for (const run of runsWithHotel) {
-        let polyline: [number, number][] = []
-        let polylineWalks = false
-        const finishPolyline = () => {
-          if (polyline.length >= 2) { polylines.push(polyline); walking.push(polylineWalks) }
-        }
-        // Append a leg's coordinates, dropping the point shared with the previous
-        // leg so concatenated legs don't leave a duplicate at each junction. A switch
-        // between walking and riding starts a new polyline at the shared point, so the
-        // walked part can be drawn in its own style without a gap (#2532).
-        const pushCoords = (coords: [number, number][], walks: boolean) => {
-          if (polyline.length > 0 && walks !== polylineWalks) {
-            const joint = polyline[polyline.length - 1]
-            finishPolyline()
-            polyline = [joint]
-          }
-          polylineWalks = walks
-          for (const c of coords) {
-            const last = polyline[polyline.length - 1]
-            if (last && last[0] === c[0] && last[1] === c[1]) continue
-            polyline.push(c)
-          }
-        }
-        // Neighbouring legs that resolve to the SAME mode travel as one
-        // multi-waypoint request — the router answers with one leg per pair, so
-        // the per-connector segments stay exactly as they were, and a day without
-        // per-leg overrides is back to a single call per run.
-        let i = 0
-        while (i < run.length - 1) {
-          const mode = resolveLegMode(run[i], run[i + 1], dayDefaultMode)
-          let end = i + 1
-          while (end < run.length - 1 && resolveLegMode(run[end], run[end + 1], dayDefaultMode) === mode) end++
-          const chunk = run.slice(i, end + 1)
-          const straight = (): [number, number][] => chunk.map(p => [p.lat, p.lng] as [number, number])
-          const { waypoints, stopAt } = threadVias(chunk, (from, to) => viasOnDayLeg(viaLookup, dayId, mode, from, to))
-          try {
-            // A busy router is waited out rather than left as straight lines until the next edit.
-            const r = await calculateRouteWithRetries(waypoints, { signal: controller.signal, profile: mode, tripId, dayId })
-            pushCoords(r.coordinates.length >= 2 ? r.coordinates : straight(), mode === 'walking')
-            // Leg k runs from chunk[k] to chunk[k + 1]; a hotel bookend says so on the
-            // segment, which is how the phone timeline finds it (#2501).
-            foldViaLegs(r.legs, stopAt, distanceUnit).forEach((leg, k) => {
-              const hotelBookend = chunk[k + 1] ? hotelBookendOf(chunk[k], chunk[k + 1]) : undefined
-              allLegs.push(hotelBookend ? { ...leg, mode, hotelBookend } : { ...leg, mode })
-            })
-            if (r.vias) allVias.push(...r.vias)
-          } catch (err) {
-            if (err instanceof Error && err.name === 'AbortError') throw err
-            // Routing failed for these legs — fall back to straight lines, no times.
-            pushCoords(straight(), mode === 'walking')
-          }
-          i = end
-        }
-        finishPolyline()
-      }
-      if (!controller.signal.aborted) { setRoute(polylines); setRouteWalking(walking); setRouteSegments(allLegs); setRouteVias(allVias) }
+      const result = await routeDayRuns(dayId, runsWithHotel, {
+        assignments: state.assignments || {},
+        viasByDay,
+        defaultMode: day?.default_transport_mode || profile,
+        tripId: state.trip?.id ?? null,
+        distanceUnit,
+        signal: controller.signal,
+      })
+      if (!controller.signal.aborted) { setRoute(result.polylines); setRouteWalking(result.walking); setRouteSegments(result.legs); setRouteVias(result.vias) }
     } catch (err: unknown) {
       // Aborted (day changed) — newer call owns the state. Anything else: keep straight lines.
       if (!(err instanceof Error) || err.name !== 'AbortError') { setRouteSegments([]); setRouteVias([]) }

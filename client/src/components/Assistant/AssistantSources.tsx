@@ -4,17 +4,9 @@ import { useId, useState } from 'react';
 
 import { useTranslation } from '../../i18n';
 import { Tooltip } from '../shared/Tooltip';
+import { sourceHost } from './sourceHost';
 
 const INITIAL_COUNT = 3;
-
-/** A page's host without "www.", as the chip names it; the whole address where it does not read as one. */
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 /**
  * The pages an answer drew on from the provider's web search, under its text:
@@ -33,7 +25,7 @@ export default function AssistantSources({ sources }: { sources: Sources['source
       </span>
       <ul id={id} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {visible.map(({ url, title }) => {
-          const host = hostOf(url);
+          const host = sourceHost(url);
           const label = title && title !== url ? title : host;
           return (
             <li key={url} className="min-w-0 max-w-full">

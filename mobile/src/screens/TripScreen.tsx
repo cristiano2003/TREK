@@ -66,7 +66,7 @@ function GlassRound({ children, label, onPress }: { children: React.ReactNode; l
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={style}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={3} style={style}>
       {children}
     </Pressable>
   );

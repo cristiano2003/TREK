@@ -47,7 +47,7 @@
   "src/hooks/useDawarichJournalTrail.ts": 1,
   "src/hooks/useDawarichSuggestions.ts": 1,
   "src/hooks/useDayNotes.ts": 1,
-  "src/hooks/useRouteCalculation.ts": 4,
+  "src/hooks/useRouteCalculation.ts": 3,
   "src/hooks/useTransportRoutes.ts": 1,
   "src/hooks/useWebPush.ts": 1,
   "src/repo/pluginPoiRepo.ts": 1,
